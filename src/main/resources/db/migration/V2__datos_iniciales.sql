@@ -32,8 +32,8 @@ INSERT INTO area (id_area, nombre, tipo, numero, id_responsable) VALUES
   (15, 'Cosmetología',        'COSMETOLOGIA', NULL, 2);
 
 INSERT INTO producto (id_producto, nombre, unidad, stock_minimo, controla_vencimiento, activo, actualizado_en, actualizado_por) VALUES
-  (1, 'Papel higiénico doble hoja',   'UND',    10, FALSE, TRUE, NOW(), 1),
-  (2, 'Papel toalla interfoliada',    'UND',    10, FALSE, TRUE, NOW(), 1),
+  (1, 'Papel higiénico doble hoja',   'UND',    20, FALSE, TRUE, NOW(), 1),
+  (2, 'Papel toalla interfoliada',    'UND',    20, FALSE, TRUE, NOW(), 1),
   (3, 'Jabón líquido para manos',     'LT',      4, TRUE,  TRUE, NOW(), 1),
   (4, 'Detergente en polvo',          'COSTAL',  2, TRUE,  TRUE, NOW(), 1),
   (5, 'Ambientador en aerosol',       'UND',     3, TRUE,  TRUE, NOW(), 1);
