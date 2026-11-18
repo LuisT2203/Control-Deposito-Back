@@ -1,7 +1,7 @@
 package com.inventario.demo.modelo;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -13,13 +13,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "producto", uniqueConstraints = @UniqueConstraint(columnNames = { "id_local", "codigo" }))
+@Table(name = "producto")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -30,44 +29,26 @@ public class Producto {
 	@Column(name = "id_producto")
 	private Integer idProducto;
 
-	@ManyToOne(optional = false)
-	@JoinColumn(name = "id_local", nullable = false)
-	private Local local;
-
-	@Column(nullable = false, length = 40)
-	private String codigo;
-
-	@Column(nullable = false, length = 120)
+	@Column(nullable = false, unique = true, length = 100)
 	private String nombre;
 
-	@Column(length = 40)
-	private String tipo;
-
-	@Column(length = 20)
-	private String talla;
-
-	@Column(length = 120)
-	private String detalle;
-
 	@Enumerated(EnumType.STRING)
-	@Column(nullable = false, length = 10)
-	private UnidadMedida unidad = UnidadMedida.UND;
+	@Column(nullable = false, length = 20)
+	private UnidadMedida unidad;
 
-	@Column(nullable = false, precision = 12, scale = 2)
-	private BigDecimal stock = BigDecimal.ZERO;
+	@Column(name = "stock_minimo", nullable = false, precision = 12, scale = 2)
+	private BigDecimal stockMinimo = BigDecimal.ZERO;
 
-	@Column(name = "stock_minimo", precision = 12, scale = 2)
-	private BigDecimal stockMinimo;
-
-	@Column(name = "fecha_vencimiento")
-	private LocalDate fechaVencimiento;
-
-	@Column(name = "costo_referencia", precision = 12, scale = 2)
-	private BigDecimal costoReferencia;
-
-	@Column(name = "precio_venta", precision = 12, scale = 2)
-	private BigDecimal precioVenta;
+	@Column(name = "controla_vencimiento", nullable = false)
+	private boolean controlaVencimiento;
 
 	@Column(nullable = false)
 	private boolean activo = true;
+
+	@Column(name = "actualizado_en")
+	private LocalDateTime actualizadoEn;
+
+	@ManyToOne
+	@JoinColumn(name = "actualizado_por")
+	private Usuario actualizadoPor;
 }

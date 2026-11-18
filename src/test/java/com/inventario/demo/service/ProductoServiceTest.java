@@ -1,31 +1,37 @@
 package com.inventario.demo.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
-import com.inventario.demo.Dto.PrecioCostoDTO;
 import com.inventario.demo.Dto.ProductoDTO;
-import com.inventario.demo.Dto.ResumenProductosDTO;
-import com.inventario.demo.interfaces.LocalRepository;
-import com.inventario.demo.interfaces.MovimientoRepository;
 import com.inventario.demo.interfaces.ProductoRepository;
-import com.inventario.demo.interfacesService.IMovimientoService;
-import com.inventario.demo.modelo.Local;
+import com.inventario.demo.interfaces.UsuarioRepository;
 import com.inventario.demo.modelo.Producto;
+import com.inventario.demo.modelo.UnidadMedida;
+import com.inventario.demo.modelo.Usuario;
 import com.inventario.demo.utils.ModeloNotFoundException;
 import com.inventario.demo.utils.ReglaNegocioException;
 
@@ -35,267 +41,149 @@ class ProductoServiceTest {
 	@Mock
 	private ProductoRepository productoRepository;
 	@Mock
-	private LocalRepository localRepository;
-	@Mock
-	private MovimientoRepository movimientoRepository;
-	@Mock
-	private IMovimientoService movimientoService;
+	private UsuarioRepository usuarioRepository;
 
 	private ProductoService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new ProductoService(productoRepository, localRepository, movimientoRepository, movimientoService,
-				new ProductoMapper());
+		service = new ProductoService(productoRepository, usuarioRepository);
+		SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("rosita", "x",
+				List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+	}
+
+	@AfterEach
+	void limpiar() {
+		SecurityContextHolder.clearContext();
 	}
 
 	@Test
-	void uniformeSinTallaSeRechaza() {
-		when(localRepository.findById(1)).thenReturn(Optional.of(local(true)));
+	void crearGuardaNombreNormalizadoYAuditoria() {
+		when(productoRepository.existsByNombreIgnoreCase("Jabón líquido Dove 500 ml")).thenReturn(false);
+		when(usuarioRepository.findByUsuario("rosita")).thenReturn(Optional.of(usuario("rosita")));
+		when(productoRepository.save(any(Producto.class))).thenAnswer(i -> i.getArgument(0));
 
-		ReglaNegocioException error = assertThrows(ReglaNegocioException.class, () -> service.guardar(ficha("8", null)));
+		ProductoDTO creado = service.guardar(dto("  Jabón   líquido  Dove 500 ml "));
 
-		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
-		verify(productoRepository, never()).saveAndFlush(org.mockito.ArgumentMatchers.any());
+		assertEquals("Jabón líquido Dove 500 ml", creado.getNombre());
+		assertTrue(creado.isActivo());
+		assertEquals("rosita", creado.getActualizadoPor());
+		assertNotNull(creado.getActualizadoEn());
+
+		ArgumentCaptor<Producto> captor = ArgumentCaptor.forClass(Producto.class);
+		verify(productoRepository).save(captor.capture());
+		assertEquals("rosita", captor.getValue().getActualizadoPor().getUsuario());
 	}
 
 	@Test
-	void religiosoConTallaSeRechaza() {
-		when(localRepository.findById(1)).thenReturn(Optional.of(local(false)));
-
-		ProductoDTO dto = ficha("Medallas", "M");
-		ReglaNegocioException error = assertThrows(ReglaNegocioException.class, () -> service.guardar(dto));
-
-		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
-	}
-
-	@Test
-	void religiosoSinCategoriaSeRechaza() {
-		when(localRepository.findById(1)).thenReturn(Optional.of(local(false)));
-
-		ProductoDTO dto = ficha(null, null);
-		dto.setDetalle("Metal fondo azul");
-		ReglaNegocioException error = assertThrows(ReglaNegocioException.class, () -> service.guardar(dto));
-
-		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
-		verify(productoRepository, never()).saveAndFlush(org.mockito.ArgumentMatchers.any());
-	}
-
-	@Test
-	void actualizarNoTocaElStock() {
-		Producto producto = new Producto();
-		producto.setIdProducto(5);
-		producto.setStock(new BigDecimal("9.00"));
-		producto.setLocal(local(true));
-		when(productoRepository.findById(5)).thenReturn(Optional.of(producto));
-		when(productoRepository.existsByLocalIdLocalAndCodigoIgnoreCaseAndIdProductoNot(1, "CHOMPA-8", 5))
-				.thenReturn(false);
-		when(productoRepository.save(producto)).thenReturn(producto);
-
-		ProductoDTO dto = ficha("Chompa", "8");
-		dto.setIdProducto(5);
-		dto.setStock(new BigDecimal("1"));
-		ProductoDTO actualizado = service.actualizar(dto);
-
-		assertEquals(0, new BigDecimal("9.00").compareTo(actualizado.getStock()));
-	}
-
-	@Test
-	void precioCostoSeActualizaSinTocarStock() {
-		Producto producto = new Producto();
-		producto.setIdProducto(5);
-		producto.setStock(new BigDecimal("9.00"));
-		producto.setLocal(local(true));
-		when(productoRepository.findById(5)).thenReturn(Optional.of(producto));
-		when(productoRepository.save(producto)).thenReturn(producto);
-
-		PrecioCostoDTO dto = new PrecioCostoDTO();
-		dto.setIdProducto(5);
-		dto.setPrecioVenta(new BigDecimal("40"));
-		dto.setCostoReferencia(new BigDecimal("30"));
-		ProductoDTO actualizado = service.actualizarPrecioCosto(dto);
-
-		assertEquals(0, new BigDecimal("40.00").compareTo(actualizado.getPrecioVenta()));
-		assertEquals(0, new BigDecimal("9.00").compareTo(actualizado.getStock()));
-	}
-
-	@Test
-	void precioNegativoSeRechaza() {
-		Producto producto = new Producto();
-		producto.setIdProducto(5);
-		producto.setLocal(local(true));
-		when(productoRepository.findById(5)).thenReturn(Optional.of(producto));
-
-		PrecioCostoDTO dto = new PrecioCostoDTO();
-		dto.setIdProducto(5);
-		dto.setPrecioVenta(new BigDecimal("-1"));
+	void crearNombreDuplicadoSeRechaza() {
+		when(productoRepository.existsByNombreIgnoreCase("Jabón líquido Dove 500 ml")).thenReturn(true);
 
 		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
-				() -> service.actualizarPrecioCosto(dto));
+				() -> service.guardar(dto("Jabón líquido Dove 500 ml")));
+
+		assertEquals(HttpStatus.CONFLICT, error.getStatus());
+		verify(productoRepository, never()).save(any(Producto.class));
+	}
+
+	@Test
+	void crearNombreEnBlancoSeRechaza() {
+		ReglaNegocioException error = assertThrows(ReglaNegocioException.class, () -> service.guardar(dto("   ")));
 
 		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
-		verify(productoRepository, never()).save(org.mockito.ArgumentMatchers.any());
 	}
 
 	@Test
-	void loteConUnaLineaInvalidaNoGuardaNinguna() {
-		Producto producto = new Producto();
-		producto.setIdProducto(5);
-		producto.setLocal(local(true));
-		when(productoRepository.findById(5)).thenReturn(Optional.of(producto));
-		when(productoRepository.findById(6)).thenReturn(Optional.empty());
+	void crearNombreLargoSeRechaza() {
+		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
+				() -> service.guardar(dto("x".repeat(101))));
 
-		PrecioCostoDTO ok = new PrecioCostoDTO();
-		ok.setIdProducto(5);
-		ok.setPrecioVenta(new BigDecimal("40"));
-		PrecioCostoDTO mala = new PrecioCostoDTO();
-		mala.setIdProducto(6);
-		mala.setPrecioVenta(new BigDecimal("10"));
-
-		assertThrows(ModeloNotFoundException.class,
-				() -> service.actualizarPreciosCostos(java.util.List.of(ok, mala)));
-		verify(productoRepository, never()).save(org.mockito.ArgumentMatchers.any());
+		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
 	}
 
 	@Test
-	void conteoCategoriasPasaLoDelRepositorio() {
-		when(productoRepository.contarPorCategoria(1)).thenReturn(java.util.List.of(
-				new com.inventario.demo.Dto.CategoriaConteoDTO("Blusas", 8, new java.math.BigDecimal("70"), 1)));
+	void listarSoloActivosDevuelveLosDelRepositorio() {
+		when(productoRepository.findByActivoTrueOrderByNombreAsc())
+				.thenReturn(List.of(producto(1, "Papel higiénico", true), producto(2, "Jabón", true)));
 
-		var conteo = service.contarCategorias(1);
+		List<ProductoDTO> lista = service.listar(false);
 
-		assertEquals(1, conteo.size());
-		assertEquals(1, conteo.get(0).getSinStock());
-	}
-
-	private Local local(boolean exigeTalla) {
-		Local local = new Local();
-		local.setIdLocal(1);
-		local.setCodigo(exigeTalla ? "UNIFORMES" : "RELIGIOSOS");
-		local.setNombre(local.getCodigo());
-		local.setExigeTalla(exigeTalla);
-		return local;
+		assertEquals(2, lista.size());
+		assertEquals("Jabón", lista.get(1).getNombre());
+		verify(productoRepository, never()).findAllByOrderByNombreAsc();
 	}
 
 	@Test
-	void siguienteCodigoProponeElQueSigue() {
-		when(localRepository.findById(1)).thenReturn(Optional.of(local(true)));
-		when(productoRepository.findCodigosPorCategoria(1, "BLUSAS"))
-				.thenReturn(java.util.List.of("BLU-01", "BLU-08", "BLU-03", "XX-99"));
+	void actualizarConNombreDeOtroSeRechaza() {
+		when(productoRepository.findById(1)).thenReturn(Optional.of(producto(1, "Papel higiénico", true)));
+		when(productoRepository.existsByNombreIgnoreCaseAndIdProductoNot("Jabón", 1)).thenReturn(true);
 
-		var r = service.siguienteCodigo(1, "BLUSAS");
-
-		assertEquals("BLU", r.getPrefijo());
-		assertEquals(9, r.getSiguiente());
-		assertEquals("BLU-09", r.getCodigo());
-		assertEquals(false, r.isNuevaSerie());
-	}
-
-	@Test
-	void serieNuevaVariasPalabrasSugiereIniciales() {
-		when(localRepository.findById(1)).thenReturn(Optional.of(local(true)));
-		when(productoRepository.findCodigosPorCategoria(1, "Pantalon Corto")).thenReturn(java.util.List.of());
-
-		var r = service.siguienteCodigo(1, "Pantalon Corto");
-
-		assertEquals("PC", r.getPrefijo());
-		assertEquals(1, r.getSiguiente());
-		assertEquals("PC-01", r.getCodigo());
-		assertEquals(true, r.isNuevaSerie());
-	}
-
-	@Test
-	void serieNuevaUnaPalabraSugiereTresLetras() {
-		when(localRepository.findById(1)).thenReturn(Optional.of(local(true)));
-		when(productoRepository.findCodigosPorCategoria(1, "Chalinas")).thenReturn(java.util.List.of());
-
-		var r = service.siguienteCodigo(1, "Chalinas");
-
-		assertEquals("CHA", r.getPrefijo());
-		assertEquals("CHA-01", r.getCodigo());
-		assertEquals(true, r.isNuevaSerie());
-	}
-
-	@Test
-	void serieNuevaReligiosaUsaTresDigitos() {
-		when(localRepository.findById(1)).thenReturn(Optional.of(local(false)));
-		when(productoRepository.findCodigosPorCategoria(1, "Rosarios")).thenReturn(java.util.List.of());
-
-		var r = service.siguienteCodigo(1, "Rosarios");
-
-		assertEquals("ROS", r.getPrefijo());
-		assertEquals("ROS-001", r.getCodigo());
-		assertEquals(true, r.isNuevaSerie());
-	}
-
-	@Test
-	void serieNuevaSinLetrasSeRechaza() {
-		when(localRepository.findById(1)).thenReturn(Optional.of(local(true)));
-		when(productoRepository.findCodigosPorCategoria(1, "123")).thenReturn(java.util.List.of());
+		ProductoDTO cambio = dto("Jabón");
+		cambio.setIdProducto(1);
 
 		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
-				() -> service.siguienteCodigo(1, "123"));
-		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+				() -> service.actualizar(cambio));
+
+		assertEquals(HttpStatus.CONFLICT, error.getStatus());
 	}
 
 	@Test
-	void siguienteCodigoSinPreviosSugiereSerie() {
-		when(localRepository.findById(1)).thenReturn(Optional.of(local(true)));
-		when(productoRepository.findCodigosPorCategoria(1, "NUEVA"))
-				.thenReturn(java.util.List.of());
+	void actualizarCorrigeElNombre() {
+		when(productoRepository.findById(1)).thenReturn(Optional.of(producto(1, "Papel higienico", true)));
+		when(productoRepository.existsByNombreIgnoreCaseAndIdProductoNot("Papel higiénico", 1)).thenReturn(false);
+		when(productoRepository.save(any(Producto.class))).thenAnswer(i -> i.getArgument(0));
 
-		var r = service.siguienteCodigo(1, "NUEVA");
+		ProductoDTO cambio = dto("Papel higiénico");
+		cambio.setIdProducto(1);
 
-		assertEquals("NUE-01", r.getCodigo());
-		assertEquals(true, r.isNuevaSerie());
+		ProductoDTO guardado = service.actualizar(cambio);
+
+		assertEquals("Papel higiénico", guardado.getNombre());
 	}
 
 	@Test
-	void resumenExigeLocal() {
-		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
-				() -> service.resumen(null, "", null, false, false));
+	void darDeBajaNoBorraLaFicha() {
+		when(productoRepository.findById(1)).thenReturn(Optional.of(producto(1, "Papel higiénico", true)));
+		when(productoRepository.save(any(Producto.class))).thenAnswer(i -> i.getArgument(0));
 
-		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
-		verify(productoRepository, never()).resumen(org.mockito.ArgumentMatchers.any(),
-				org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
-				org.mockito.ArgumentMatchers.anyBoolean(), org.mockito.ArgumentMatchers.anyBoolean());
+		ProductoDTO guardado = service.cambiarActivo(1, false);
+
+		assertFalse(guardado.isActivo());
+		verify(productoRepository, never()).delete(any(Producto.class));
 	}
 
 	@Test
-	void resumenNormalizaTextoYCategoria() {
-		when(productoRepository.resumen(1, "chompa", "Tejidos", true, false))
-				.thenReturn(new ResumenProductosDTO(0, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, 0, 0, 0));
+	void productoInexistenteDevuelveNoEncontrado() {
+		when(productoRepository.findById(99)).thenReturn(Optional.empty());
 
-		service.resumen(1, "  chompa  ", "Tejidos", true, false);
+		ModeloNotFoundException error = assertThrows(ModeloNotFoundException.class, () -> service.listarId(99));
 
-		verify(productoRepository).resumen(1, "chompa", "Tejidos", true, false);
+		assertEquals("Producto no encontrado", error.getMessage());
 	}
 
-	@Test
-	void resumenDevuelveLosTotalesDelRepositorio() {
-		ResumenProductosDTO esperado = new ResumenProductosDTO(428, new BigDecimal("1520.50"),
-				new BigDecimal("3900.00"), new BigDecimal("2100.75"), 3, 5, 7);
-		when(productoRepository.resumen(1, "", "", false, false)).thenReturn(esperado);
-
-		ResumenProductosDTO r = service.resumen(1, null, null, false, false);
-
-		assertEquals(428, r.getFichas());
-		assertEquals(new BigDecimal("1520.50"), r.getCostoTotal());
-		assertEquals(new BigDecimal("3900.00"), r.getValorStock());
-		assertEquals(new BigDecimal("2100.75"), r.getGanancia());
-		assertEquals(3, r.getSinCosto());
-		assertEquals(5, r.getSinPrecio());
-		assertEquals(7, r.getSinGanancia());
-	}
-
-	private ProductoDTO ficha(String tipo, String talla) {
+	private ProductoDTO dto(String nombre) {
 		ProductoDTO dto = new ProductoDTO();
-		dto.setIdLocal(1);
-		dto.setCodigo("CHOMPA-8");
-		dto.setNombre("Chompa");
-		dto.setTipo(tipo);
-		dto.setTalla(talla);
-		dto.setActivo(true);
+		dto.setNombre(nombre);
+		dto.setUnidad(UnidadMedida.UND);
+		dto.setStockMinimo(BigDecimal.ONE);
 		return dto;
+	}
+
+	private Producto producto(int id, String nombre, boolean activo) {
+		Producto producto = new Producto();
+		producto.setIdProducto(id);
+		producto.setNombre(nombre);
+		producto.setUnidad(UnidadMedida.UND);
+		producto.setStockMinimo(BigDecimal.ONE);
+		producto.setActivo(activo);
+		return producto;
+	}
+
+	private Usuario usuario(String nombre) {
+		Usuario usuario = new Usuario();
+		usuario.setUsuario(nombre);
+		usuario.setClave("HASH");
+		usuario.setEstado(true);
+		return usuario;
 	}
 }

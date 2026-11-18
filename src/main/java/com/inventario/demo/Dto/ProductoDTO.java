@@ -1,12 +1,14 @@
 package com.inventario.demo.Dto;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import com.inventario.demo.modelo.UnidadMedida;
 
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -16,29 +18,22 @@ public class ProductoDTO {
 
 	private Integer idProducto;
 
-	@NotNull(message = "El local es obligatorio")
-	private Integer idLocal;
-
-	private String codigoLocal;
-	private String nombreLocal;
-
-	@NotBlank(message = "El codigo es obligatorio")
-	private String codigo;
-
 	@NotBlank(message = "El nombre es obligatorio")
+	@Size(max = 100, message = "El nombre no puede superar los 100 caracteres")
 	private String nombre;
 
-	private String tipo;
-	private String talla;
-	private String detalle;
+	@NotNull(message = "La unidad es obligatoria")
 	private UnidadMedida unidad;
-	private BigDecimal stock;
+
+	@NotNull(message = "El stock mínimo es obligatorio")
+	@DecimalMin(value = "0", message = "El stock mínimo no puede ser negativo")
 	private BigDecimal stockMinimo;
-	private LocalDate fechaVencimiento;
-	private BigDecimal costoReferencia;
-	private BigDecimal precioVenta;
-	private BigDecimal stockInicial;
+
+	private boolean controlaVencimiento;
+
 	private boolean activo = true;
-	private boolean bajoStock;
-	private boolean vencido;
+
+	private LocalDateTime actualizadoEn;
+
+	private String actualizadoPor;
 }

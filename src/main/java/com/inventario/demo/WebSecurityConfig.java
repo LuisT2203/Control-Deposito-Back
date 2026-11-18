@@ -2,6 +2,7 @@ package com.inventario.demo;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -50,7 +51,9 @@ public class WebSecurityConfig {
 		http.cors(cors -> cors.configurationSource(corsConfig.corsConfigurationSource()))
 				.csrf(csrf -> csrf.disable())
 				.authorizeHttpRequests(auth -> auth
-						.requestMatchers("/api/usuario/login", "/api/usuario/refresh").permitAll()
+						.requestMatchers("/api/usuario/login", "/api/usuario/refresh", "/error").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/productos/**").hasRole("ADMIN")
+						.requestMatchers(HttpMethod.PUT, "/api/productos/**").hasRole("ADMIN")
 						.anyRequest().authenticated())
 				.authenticationProvider(authenticationProvider())
 				.exceptionHandling(e -> e.authenticationEntryPoint(
