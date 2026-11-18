@@ -58,15 +58,24 @@ class ProductoServiceTest {
 	}
 
 	@Test
-	void crearGuardaNombreNormalizadoYAuditoria() {
+	void elNombreSeNormalizaAntesDeGuardar_d34() {
 		when(productoRepository.existsByNombreIgnoreCase("Jabón líquido Dove 500 ml")).thenReturn(false);
-		when(usuarioRepository.findByUsuario("rosita")).thenReturn(Optional.of(usuario("rosita")));
 		when(productoRepository.save(any(Producto.class))).thenAnswer(i -> i.getArgument(0));
 
 		ProductoDTO creado = service.guardar(dto("  Jabón   líquido  Dove 500 ml "));
 
 		assertEquals("Jabón líquido Dove 500 ml", creado.getNombre());
 		assertTrue(creado.isActivo());
+	}
+
+	@Test
+	void todaFichaGuardaQuienYCuando_rnf06() {
+		when(productoRepository.existsByNombreIgnoreCase("Jabón líquido Dove 500 ml")).thenReturn(false);
+		when(usuarioRepository.findByUsuario("rosita")).thenReturn(Optional.of(usuario("rosita")));
+		when(productoRepository.save(any(Producto.class))).thenAnswer(i -> i.getArgument(0));
+
+		ProductoDTO creado = service.guardar(dto("Jabón líquido Dove 500 ml"));
+
 		assertEquals("rosita", creado.getActualizadoPor());
 		assertNotNull(creado.getActualizadoEn());
 
@@ -76,7 +85,7 @@ class ProductoServiceTest {
 	}
 
 	@Test
-	void crearNombreDuplicadoSeRechaza() {
+	void elNombreDeProductoEsUnico_d34() {
 		when(productoRepository.existsByNombreIgnoreCase("Jabón líquido Dove 500 ml")).thenReturn(true);
 
 		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
@@ -87,14 +96,15 @@ class ProductoServiceTest {
 	}
 
 	@Test
-	void crearNombreEnBlancoSeRechaza() {
+	void elNombreNoPuedeQuedarVacio_rf04() {
 		ReglaNegocioException error = assertThrows(ReglaNegocioException.class, () -> service.guardar(dto("   ")));
 
 		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+		verify(productoRepository, never()).save(any(Producto.class));
 	}
 
 	@Test
-	void crearNombreLargoSeRechaza() {
+	void elNombreNoSuperaLosCienCaracteres_rf04() {
 		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
 				() -> service.guardar(dto("x".repeat(101))));
 
@@ -102,7 +112,7 @@ class ProductoServiceTest {
 	}
 
 	@Test
-	void listarSoloActivosDevuelveLosDelRepositorio() {
+	void elCatalogoListaSoloActivos_rf05() {
 		when(productoRepository.findByActivoTrueOrderByNombreAsc())
 				.thenReturn(List.of(producto(1, "Papel higiénico", true), producto(2, "Jabón", true)));
 
@@ -114,7 +124,7 @@ class ProductoServiceTest {
 	}
 
 	@Test
-	void actualizarConNombreDeOtroSeRechaza() {
+	void noSePuedeRepetirElNombreDeOtroProducto_d34() {
 		when(productoRepository.findById(1)).thenReturn(Optional.of(producto(1, "Papel higiénico", true)));
 		when(productoRepository.existsByNombreIgnoreCaseAndIdProductoNot("Jabón", 1)).thenReturn(true);
 
@@ -128,7 +138,7 @@ class ProductoServiceTest {
 	}
 
 	@Test
-	void actualizarCorrigeElNombre() {
+	void sePuedeCorregirElNombre_rn11() {
 		when(productoRepository.findById(1)).thenReturn(Optional.of(producto(1, "Papel higienico", true)));
 		when(productoRepository.existsByNombreIgnoreCaseAndIdProductoNot("Papel higiénico", 1)).thenReturn(false);
 		when(productoRepository.save(any(Producto.class))).thenAnswer(i -> i.getArgument(0));
@@ -142,7 +152,7 @@ class ProductoServiceTest {
 	}
 
 	@Test
-	void darDeBajaNoBorraLaFicha() {
+	void darDeBajaNoBorraLaFicha_rn11() {
 		when(productoRepository.findById(1)).thenReturn(Optional.of(producto(1, "Papel higiénico", true)));
 		when(productoRepository.save(any(Producto.class))).thenAnswer(i -> i.getArgument(0));
 
@@ -153,7 +163,7 @@ class ProductoServiceTest {
 	}
 
 	@Test
-	void productoInexistenteDevuelveNoEncontrado() {
+	void productoInexistenteDevuelveNoEncontrado_rf04() {
 		when(productoRepository.findById(99)).thenReturn(Optional.empty());
 
 		ModeloNotFoundException error = assertThrows(ModeloNotFoundException.class, () -> service.listarId(99));
