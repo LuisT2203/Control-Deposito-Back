@@ -5,18 +5,14 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.inventario.demo.Dto.ProductoDTO;
 import com.inventario.demo.interfaces.ProductoRepository;
-import com.inventario.demo.interfaces.UsuarioRepository;
 import com.inventario.demo.interfacesService.IProductoService;
 import com.inventario.demo.modelo.Producto;
 import com.inventario.demo.modelo.UnidadMedida;
-import com.inventario.demo.modelo.Usuario;
 import com.inventario.demo.utils.ModeloNotFoundException;
 import com.inventario.demo.utils.ReglaNegocioException;
 
@@ -30,11 +26,11 @@ public class ProductoService implements IProductoService {
 	private static final int NOMBRE_MAXIMO = 100;
 
 	private final ProductoRepository productoRepository;
-	private final UsuarioRepository usuarioRepository;
+	private final AuditoriaService auditoria;
 
-	public ProductoService(ProductoRepository productoRepository, UsuarioRepository usuarioRepository) {
+	public ProductoService(ProductoRepository productoRepository, AuditoriaService auditoria) {
 		this.productoRepository = productoRepository;
-		this.usuarioRepository = usuarioRepository;
+		this.auditoria = auditoria;
 	}
 
 	@Override
@@ -100,16 +96,7 @@ public class ProductoService implements IProductoService {
 
 	private void marcarAuditoria(Producto producto) {
 		producto.setActualizadoEn(LocalDateTime.now());
-		producto.setActualizadoPor(usuarioActual());
-	}
-
-	private Usuario usuarioActual() {
-		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-		if (auth == null || auth.getName() == null || auth.getName().isBlank()
-				|| "anonymousUser".equals(auth.getName())) {
-			return null;
-		}
-		return usuarioRepository.findByUsuario(auth.getName()).orElse(null);
+		producto.setActualizadoPor(auditoria.usuarioActual());
 	}
 
 	private Producto buscar(Integer id) {

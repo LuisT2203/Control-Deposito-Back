@@ -28,7 +28,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.inventario.demo.Dto.ProductoDTO;
 import com.inventario.demo.interfaces.ProductoRepository;
-import com.inventario.demo.interfaces.UsuarioRepository;
 import com.inventario.demo.modelo.Producto;
 import com.inventario.demo.modelo.UnidadMedida;
 import com.inventario.demo.modelo.Usuario;
@@ -41,13 +40,13 @@ class ProductoServiceTest {
 	@Mock
 	private ProductoRepository productoRepository;
 	@Mock
-	private UsuarioRepository usuarioRepository;
+	private AuditoriaService auditoria;
 
 	private ProductoService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new ProductoService(productoRepository, usuarioRepository);
+		service = new ProductoService(productoRepository, auditoria);
 		SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("rosita", "x",
 				List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
 	}
@@ -71,7 +70,7 @@ class ProductoServiceTest {
 	@Test
 	void todaFichaGuardaQuienYCuando_rnf06() {
 		when(productoRepository.existsByNombreIgnoreCase("Jabón líquido Dove 500 ml")).thenReturn(false);
-		when(usuarioRepository.findByUsuario("rosita")).thenReturn(Optional.of(usuario("rosita")));
+		when(auditoria.usuarioActual()).thenReturn(usuario("rosita"));
 		when(productoRepository.save(any(Producto.class))).thenAnswer(i -> i.getArgument(0));
 
 		ProductoDTO creado = service.guardar(dto("Jabón líquido Dove 500 ml"));

@@ -54,6 +54,10 @@ public class WebSecurityConfig {
 						.requestMatchers("/api/usuario/login", "/api/usuario/refresh", "/error").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/productos/**").hasRole("ADMIN")
 						.requestMatchers(HttpMethod.PUT, "/api/productos/**").hasRole("ADMIN")
+						.requestMatchers(HttpMethod.POST, "/api/areas/**").hasRole("ADMIN")
+						.requestMatchers(HttpMethod.PUT, "/api/areas/**").hasRole("ADMIN")
+						.requestMatchers(HttpMethod.POST, "/api/responsables/**").hasRole("ADMIN")
+						.requestMatchers(HttpMethod.PUT, "/api/responsables/**").hasRole("ADMIN")
 						.anyRequest().authenticated())
 				.authenticationProvider(authenticationProvider())
 				.exceptionHandling(e -> e.authenticationEntryPoint(
