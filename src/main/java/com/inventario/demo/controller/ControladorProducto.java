@@ -1,5 +1,8 @@
 package com.inventario.demo.controller;
 
+import java.time.LocalDate;
+
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.inventario.demo.Dto.ProductoDTO;
+import com.inventario.demo.interfacesService.IKardexService;
 import com.inventario.demo.interfacesService.IProductoService;
 import com.inventario.demo.utils.MensajeResponse;
 
@@ -23,9 +27,11 @@ import jakarta.validation.Valid;
 public class ControladorProducto {
 
 	private final IProductoService productoService;
+	private final IKardexService kardexService;
 
-	public ControladorProducto(IProductoService productoService) {
+	public ControladorProducto(IProductoService productoService, IKardexService kardexService) {
 		this.productoService = productoService;
+		this.kardexService = kardexService;
 	}
 
 	@GetMapping
@@ -39,6 +45,14 @@ public class ControladorProducto {
 	public ResponseEntity<MensajeResponse> listarId(@PathVariable Integer id) {
 		return ResponseEntity.ok(MensajeResponse.builder().mensaje("Producto encontrado")
 				.object(productoService.listarId(id)).build());
+	}
+
+	@GetMapping("/{id}/kardex")
+	public ResponseEntity<MensajeResponse> kardex(@PathVariable Integer id,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+		return ResponseEntity.ok(MensajeResponse.builder().mensaje("Kárdex del producto")
+				.object(kardexService.kardex(id, desde, hasta)).build());
 	}
 
 	@PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)

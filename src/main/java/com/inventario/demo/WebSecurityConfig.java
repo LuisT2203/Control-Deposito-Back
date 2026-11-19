@@ -58,6 +58,7 @@ public class WebSecurityConfig {
 						.requestMatchers(HttpMethod.PUT, "/api/areas/**").hasRole("ADMIN")
 						.requestMatchers(HttpMethod.POST, "/api/responsables/**").hasRole("ADMIN")
 						.requestMatchers(HttpMethod.PUT, "/api/responsables/**").hasRole("ADMIN")
+						.requestMatchers(HttpMethod.POST, "/api/ingresos/**").hasRole("ADMIN")
 						.anyRequest().authenticated())
 				.authenticationProvider(authenticationProvider())
 				.exceptionHandling(e -> e.authenticationEntryPoint(

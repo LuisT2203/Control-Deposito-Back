@@ -3,6 +3,7 @@ package com.inventario.demo.service;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,10 +27,13 @@ public class ProductoService implements IProductoService {
 	private static final int NOMBRE_MAXIMO = 100;
 
 	private final ProductoRepository productoRepository;
+	private final SaldoService saldoService;
 	private final AuditoriaService auditoria;
 
-	public ProductoService(ProductoRepository productoRepository, AuditoriaService auditoria) {
+	public ProductoService(ProductoRepository productoRepository, SaldoService saldoService,
+			AuditoriaService auditoria) {
 		this.productoRepository = productoRepository;
+		this.saldoService = saldoService;
 		this.auditoria = auditoria;
 	}
 
@@ -39,13 +43,17 @@ public class ProductoService implements IProductoService {
 		List<Producto> productos = incluirInactivos
 				? productoRepository.findAllByOrderByNombreAsc()
 				: productoRepository.findByActivoTrueOrderByNombreAsc();
-		return productos.stream().map(this::aDto).toList();
+		Map<Integer, BigDecimal> saldos = saldoService.saldos();
+		return productos.stream()
+				.map(producto -> aDto(producto, saldos.get(producto.getIdProducto())))
+				.toList();
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public ProductoDTO listarId(Integer id) {
-		return aDto(buscar(id));
+		Producto producto = buscar(id);
+		return aDto(producto, saldoService.saldoDe(producto.getIdProducto()));
 	}
 
 	@Override
@@ -59,7 +67,7 @@ public class ProductoService implements IProductoService {
 		copiarDatos(producto, dto, nombre);
 		producto.setActivo(true);
 		marcarAuditoria(producto);
-		return aDto(productoRepository.save(producto));
+		return aDto(productoRepository.save(producto), BigDecimal.ZERO);
 	}
 
 	@Override
@@ -75,7 +83,8 @@ public class ProductoService implements IProductoService {
 		}
 		copiarDatos(producto, dto, nombre);
 		marcarAuditoria(producto);
-		return aDto(productoRepository.save(producto));
+		Producto guardado = productoRepository.save(producto);
+		return aDto(guardado, saldoService.saldoDe(guardado.getIdProducto()));
 	}
 
 	@Override
@@ -84,7 +93,8 @@ public class ProductoService implements IProductoService {
 		Producto producto = buscar(id);
 		producto.setActivo(activo);
 		marcarAuditoria(producto);
-		return aDto(productoRepository.save(producto));
+		Producto guardado = productoRepository.save(producto);
+		return aDto(guardado, saldoService.saldoDe(guardado.getIdProducto()));
 	}
 
 	private void copiarDatos(Producto producto, ProductoDTO dto, String nombre) {
@@ -119,7 +129,7 @@ public class ProductoService implements IProductoService {
 		return limpio;
 	}
 
-	private ProductoDTO aDto(Producto producto) {
+	private ProductoDTO aDto(Producto producto, BigDecimal stock) {
 		ProductoDTO dto = new ProductoDTO();
 		dto.setIdProducto(producto.getIdProducto());
 		dto.setNombre(producto.getNombre());
@@ -127,6 +137,7 @@ public class ProductoService implements IProductoService {
 		dto.setStockMinimo(producto.getStockMinimo());
 		dto.setControlaVencimiento(producto.isControlaVencimiento());
 		dto.setActivo(producto.isActivo());
+		dto.setStock(stock == null ? BigDecimal.ZERO : stock);
 		dto.setActualizadoEn(producto.getActualizadoEn());
 		dto.setActualizadoPor(producto.getActualizadoPor() == null ? null
 				: producto.getActualizadoPor().getUsuario());

@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.AfterEach;
@@ -40,13 +41,15 @@ class ProductoServiceTest {
 	@Mock
 	private ProductoRepository productoRepository;
 	@Mock
+	private SaldoService saldoService;
+	@Mock
 	private AuditoriaService auditoria;
 
 	private ProductoService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new ProductoService(productoRepository, auditoria);
+		service = new ProductoService(productoRepository, saldoService, auditoria);
 		SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("rosita", "x",
 				List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
 	}
@@ -114,11 +117,14 @@ class ProductoServiceTest {
 	void elCatalogoListaSoloActivos_rf05() {
 		when(productoRepository.findByActivoTrueOrderByNombreAsc())
 				.thenReturn(List.of(producto(1, "Papel higiénico", true), producto(2, "Jabón", true)));
+		when(saldoService.saldos()).thenReturn(Map.of(1, new BigDecimal("12"), 2, new BigDecimal("3")));
 
 		List<ProductoDTO> lista = service.listar(false);
 
 		assertEquals(2, lista.size());
 		assertEquals("Jabón", lista.get(1).getNombre());
+		assertEquals(new BigDecimal("12"), lista.get(0).getStock());
+		assertEquals(new BigDecimal("3"), lista.get(1).getStock());
 		verify(productoRepository, never()).findAllByOrderByNombreAsc();
 	}
 

@@ -33,6 +33,9 @@ public class ProductoDTO {
 
 	private boolean activo = true;
 
+	/** Saldo calculado, de solo lectura: nunca se guarda (RN01). */
+	private BigDecimal stock;
+
 	private LocalDateTime actualizadoEn;
 
 	private String actualizadoPor;
