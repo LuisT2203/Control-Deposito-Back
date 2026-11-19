@@ -17,17 +17,17 @@ import com.inventario.demo.Dto.AreaDTO;
 import com.inventario.demo.interfaces.AreaProductoRepository;
 import com.inventario.demo.interfaces.AreaRepository;
 import com.inventario.demo.interfaces.ProductoRepository;
-import com.inventario.demo.interfaces.ResponsableRepository;
+import com.inventario.demo.interfaces.PersonaRepository;
 import com.inventario.demo.interfacesService.IAreaService;
 import com.inventario.demo.modelo.Area;
 import com.inventario.demo.modelo.AreaProducto;
+import com.inventario.demo.modelo.Persona;
 import com.inventario.demo.modelo.Producto;
-import com.inventario.demo.modelo.Responsable;
 import com.inventario.demo.utils.ModeloNotFoundException;
 import com.inventario.demo.utils.ReglaNegocioException;
 
 /**
- * Áreas del colegio con su responsable y sus productos habilitados.
+ * Áreas del colegio con la persona a cargo y sus productos habilitados.
  *
  * <p>Las habilitaciones se reemplazan completas en cada edición: la pantalla
  * manda la lista final y el servidor la deja tal cual, previa validación. Las
@@ -43,16 +43,16 @@ public class AreaService implements IAreaService {
 	private final AreaRepository areaRepository;
 	private final AreaProductoRepository areaProductoRepository;
 	private final ProductoRepository productoRepository;
-	private final ResponsableRepository responsableRepository;
+	private final PersonaRepository personaRepository;
 	private final AuditoriaService auditoria;
 
 	public AreaService(AreaRepository areaRepository, AreaProductoRepository areaProductoRepository,
-			ProductoRepository productoRepository, ResponsableRepository responsableRepository,
+			ProductoRepository productoRepository, PersonaRepository personaRepository,
 			AuditoriaService auditoria) {
 		this.areaRepository = areaRepository;
 		this.areaProductoRepository = areaProductoRepository;
 		this.productoRepository = productoRepository;
-		this.responsableRepository = responsableRepository;
+		this.personaRepository = personaRepository;
 		this.auditoria = auditoria;
 	}
 
@@ -192,19 +192,19 @@ public class AreaService implements IAreaService {
 		area.setNombre(nombre);
 		area.setTipo(dto.getTipo());
 		area.setNumero(numero);
-		area.setResponsable(responsableActivo(dto.getIdResponsable()));
+		area.setPersona(personaActiva(dto.getIdPersona()));
 	}
 
-	private Responsable responsableActivo(Integer idResponsable) {
-		if (idResponsable == null) {
-			throw new ReglaNegocioException("El responsable es obligatorio", HttpStatus.BAD_REQUEST);
+	private Persona personaActiva(Integer idPersona) {
+		if (idPersona == null) {
+			throw new ReglaNegocioException("El área necesita una persona a cargo", HttpStatus.BAD_REQUEST);
 		}
-		Responsable responsable = responsableRepository.findById(idResponsable)
-				.orElseThrow(() -> new ReglaNegocioException("El responsable no existe", HttpStatus.BAD_REQUEST));
-		if (!responsable.isActivo()) {
-			throw new ReglaNegocioException("El responsable no está activo", HttpStatus.CONFLICT);
+		Persona persona = personaRepository.findById(idPersona)
+				.orElseThrow(() -> new ReglaNegocioException("La persona no existe", HttpStatus.BAD_REQUEST));
+		if (!persona.isActivo()) {
+			throw new ReglaNegocioException("El área necesita una persona activa a cargo", HttpStatus.CONFLICT);
 		}
-		return responsable;
+		return persona;
 	}
 
 	private void validarNumeroLibre(String numero, Integer idArea) {
@@ -261,8 +261,8 @@ public class AreaService implements IAreaService {
 		dto.setNombre(area.getNombre());
 		dto.setTipo(area.getTipo());
 		dto.setNumero(area.getNumero());
-		dto.setIdResponsable(area.getResponsable() == null ? null : area.getResponsable().getIdResponsable());
-		dto.setResponsable(area.getResponsable() == null ? null : area.getResponsable().getNombre());
+		dto.setIdPersona(area.getPersona() == null ? null : area.getPersona().getIdPersona());
+		dto.setPersona(area.getPersona() == null ? null : area.getPersona().getNombre());
 		dto.setActivo(area.isActivo());
 		dto.setIdsProductos(productos.stream().map(Producto::getIdProducto).toList());
 		dto.setActualizadoEn(area.getActualizadoEn());

@@ -14,19 +14,25 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * Integrante del personal del colegio. Es una sola entidad para todos: tener un
+ * área a cargo es una relación que vive en {@link Area}, no un tipo de persona
+ * (D44). Por eso alguien puede no tener ninguna área y aun así recibir
+ * entregas.
+ */
 @Entity
-@Table(name = "responsable")
+@Table(name = "persona")
 @Getter
 @Setter
 @NoArgsConstructor
-public class Responsable {
+public class Persona {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	@Column(name = "id_responsable")
-	private Integer idResponsable;
+	@Column(name = "id_persona")
+	private Integer idPersona;
 
-	@Column(nullable = false, length = 80)
+	@Column(nullable = false, unique = true, length = 80)
 	private String nombre;
 
 	@Column(nullable = false)

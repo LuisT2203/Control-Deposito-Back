@@ -1,6 +1,6 @@
 -- Datos iniciales del deposito.
 -- Los dos usuarios entran con la clave temporal Deposito2026 y deben cambiarla al primer ingreso.
--- Los nombres de los responsables son marcadores: la hermana los corrige desde la pantalla de areas.
+-- Los nombres del personal son marcadores: la hermana los corrige desde la pantalla de areas.
 
 INSERT INTO rol (id_rol, nombre_rol, descripcion) VALUES
   (1, 'ADMIN', 'Hermana: ingresos, ajustes, cierres y usuarios'),
@@ -10,11 +10,11 @@ INSERT INTO usuario (id_usu, usuario, clave, estado, id_rol, debe_cambiar_clave)
   (1, 'hermana', '$2a$10$dJMeuvpNkBalxR59R0q4VuQnaonQgt8a4YzZ9KaAS0izTE4FKXAOy', TRUE, 1, TRUE),
   (2, 'mary',    '$2a$10$dJMeuvpNkBalxR59R0q4VuQnaonQgt8a4YzZ9KaAS0izTE4FKXAOy', TRUE, 2, TRUE);
 
-INSERT INTO responsable (id_responsable, nombre) VALUES
-  (1, 'Responsable 1'),
-  (2, 'Responsable 2');
+INSERT INTO persona (id_persona, nombre) VALUES
+  (1, 'Persona 1'),
+  (2, 'Persona 2');
 
-INSERT INTO area (id_area, nombre, tipo, numero, id_responsable) VALUES
+INSERT INTO area (id_area, nombre, tipo, numero, id_persona) VALUES
   (1,  'Baño 1',              'BANO',         '1',  1),
   (2,  'Baño 2',              'BANO',         '2',  1),
   (3,  'Baño 3',              'BANO',         '3',  1),

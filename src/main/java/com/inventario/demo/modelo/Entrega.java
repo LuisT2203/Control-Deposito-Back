@@ -18,7 +18,8 @@ import lombok.Setter;
 /**
  * Cabecera de una salida del depósito. El destino no está acá: cada movimiento
  * de la entrega lleva su área, así una sola entrega puede repartir seis papeles
- * en seis baños (D42). `receptor` es siempre obligatorio (RN03).
+ * en seis baños (D42). Quien recibe es una persona del catálogo, no un texto
+ * libre (RN03, D43), y esa clave es la que permite ver todas sus entregas.
  */
 @Entity
 @Table(name = "entrega")
@@ -35,8 +36,9 @@ public class Entrega {
 	@Column(nullable = false)
 	private LocalDate fecha;
 
-	@Column(nullable = false, length = 80)
-	private String receptor;
+	@ManyToOne(optional = false)
+	@JoinColumn(name = "id_persona", nullable = false)
+	private Persona persona;
 
 	@ManyToOne(optional = false)
 	@JoinColumn(name = "id_usuario", nullable = false)

@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -26,13 +28,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
 import com.inventario.demo.Dto.EntregaDTO;
+import com.inventario.demo.Dto.EntregaResumenDTO;
 import com.inventario.demo.Dto.LineaEntregaDTO;
+import com.inventario.demo.Dto.TotalEntregaDTO;
 import com.inventario.demo.interfaces.AreaProductoRepository;
 import com.inventario.demo.interfaces.AreaRepository;
 import com.inventario.demo.interfaces.EntregaRepository;
 import com.inventario.demo.interfaces.LoteRepository;
 import com.inventario.demo.interfaces.MovimientoRepository;
 import com.inventario.demo.interfaces.PeriodoAreaRepository;
+import com.inventario.demo.interfaces.PersonaRepository;
 import com.inventario.demo.interfaces.ProductoRepository;
 import com.inventario.demo.interfacesService.ILoteService;
 import com.inventario.demo.modelo.Area;
@@ -41,10 +46,12 @@ import com.inventario.demo.modelo.Lote;
 import com.inventario.demo.modelo.LoteConSaldo;
 import com.inventario.demo.modelo.Movimiento;
 import com.inventario.demo.modelo.PeriodoArea;
+import com.inventario.demo.modelo.Persona;
 import com.inventario.demo.modelo.Producto;
 import com.inventario.demo.modelo.TipoMovimiento;
 import com.inventario.demo.modelo.UnidadMedida;
 import com.inventario.demo.modelo.Usuario;
+import com.inventario.demo.utils.ModeloNotFoundException;
 import com.inventario.demo.utils.ReglaNegocioException;
 
 @ExtendWith(MockitoExtension.class)
@@ -65,6 +72,8 @@ class EntregaServiceTest {
 	@Mock
 	private PeriodoAreaRepository periodoAreaRepository;
 	@Mock
+	private PersonaRepository personaRepository;
+	@Mock
 	private ILoteService loteService;
 	@Mock
 	private AuditoriaService auditoria;
@@ -75,8 +84,10 @@ class EntregaServiceTest {
 	@BeforeEach
 	void setUp() {
 		service = new EntregaService(entregaRepository, movimientoRepository, productoRepository, loteRepository,
-				areaRepository, areaProductoRepository, periodoAreaRepository, loteService, auditoria);
-		when(auditoria.usuarioActual()).thenReturn(usuario("mary"));
+				areaRepository, areaProductoRepository, periodoAreaRepository, personaRepository, loteService,
+				auditoria);
+		lenient().when(auditoria.usuarioActual()).thenReturn(usuario("mary"));
+		lenient().when(personaRepository.findById(1)).thenReturn(Optional.of(persona(1, "Consuelo", true)));
 		movimientos.set(0);
 	}
 
@@ -158,20 +169,33 @@ class EntregaServiceTest {
 	}
 
 	@Test
-	void elReceptorEsObligatorio_rn03() {
+	void elegirAQuienSeEntregaEsObligatorio_d43() {
 		EntregaDTO dto = entrega(linea(1, null, 1, "1"));
-		dto.setReceptor("   ");
+		dto.setIdPersona(null);
 
 		ReglaNegocioException error = assertThrows(ReglaNegocioException.class, () -> service.registrar(dto));
 
 		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+		assertTrue(error.getMessage().contains("quién recibe"));
+		verify(entregaRepository, never()).save(any(Entrega.class));
+	}
+
+	@Test
+	void elReceptorTieneQueSerUnaPersonaActiva_d43() {
+		when(personaRepository.findById(1)).thenReturn(Optional.of(persona(1, "Consuelo", false)));
+
+		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
+				() -> service.registrar(entrega(linea(1, null, 1, "1"))));
+
+		assertEquals(HttpStatus.CONFLICT, error.getStatus());
+		assertTrue(error.getMessage().contains("no está disponible"));
 		verify(entregaRepository, never()).save(any(Entrega.class));
 	}
 
 	@Test
 	void laEntregaNecesitaAlMenosUnaLinea() {
 		EntregaDTO dto = new EntregaDTO();
-		dto.setReceptor("Consuelo");
+		dto.setIdPersona(1);
 		dto.setLineas(List.of());
 
 		ReglaNegocioException error = assertThrows(ReglaNegocioException.class, () -> service.registrar(dto));
@@ -313,9 +337,11 @@ class EntregaServiceTest {
 		EntregaDTO respuesta = service.registrar(entrega(linea(1, null, null, "1")));
 
 		assertEquals("mary", respuesta.getUsuario());
+		assertEquals("Consuelo", respuesta.getReceptor());
 		ArgumentCaptor<Entrega> captor = ArgumentCaptor.forClass(Entrega.class);
 		verify(entregaRepository).save(captor.capture());
 		assertEquals("mary", captor.getValue().getUsuario().getUsuario());
+		assertEquals("Consuelo", captor.getValue().getPersona().getNombre());
 		assertEquals(LocalDate.now(), captor.getValue().getFecha());
 	}
 
@@ -363,6 +389,105 @@ class EntregaServiceTest {
 		assertTrue(error.getMessage().contains("Ya hay una línea"));
 	}
 
+	@Test
+	void lasEntregasSeFiltranPorPersonaYFecha_rf21() {
+		when(entregaRepository.buscar(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), 1, null, null))
+				.thenReturn(List.of(entregaGuardada(5, LocalDate.of(2026, 11, 18), persona(1, "Consuelo", true))));
+		when(movimientoRepository.resumenDeEntregas(List.of(5)))
+				.thenReturn(List.<Object[]>of(new Object[] { 5, 12L, 6L, 0L }));
+
+		List<EntregaResumenDTO> historial = service.listar(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30),
+				1, null, null);
+
+		assertEquals(1, historial.size());
+		assertEquals("Consuelo", historial.get(0).getReceptor());
+		assertEquals(12, historial.get(0).getCantidadLineas());
+		assertEquals(6, historial.get(0).getCantidadDestinos());
+		assertEquals("mary", historial.get(0).getUsuario());
+	}
+
+	@Test
+	void elFiltroPorAreaEncuentraLaEntregaConVariosDestinos_rf21() {
+		when(entregaRepository.buscar(any(), any(), any(), eq(1), any()))
+				.thenReturn(List.of(entregaGuardada(9, LocalDate.now(), persona(1, "Consuelo", true))));
+		when(movimientoRepository.resumenDeEntregas(List.of(9)))
+				.thenReturn(List.<Object[]>of(new Object[] { 9, 3L, 2L, 1L }));
+
+		List<EntregaResumenDTO> historial = service.listar(null, null, null, 1, null);
+
+		assertEquals(1, historial.size());
+		assertEquals(3, historial.get(0).getCantidadDestinos());
+		verify(entregaRepository).buscar(LocalDate.now().withDayOfMonth(1), LocalDate.now(), null, 1, null);
+	}
+
+	@Test
+	void sinRangoTomaElMesEnCurso_rf21() {
+		when(entregaRepository.buscar(any(), any(), any(), any(), any())).thenReturn(List.of());
+
+		service.listar(null, null, null, null, null);
+
+		ArgumentCaptor<LocalDate> desde = ArgumentCaptor.forClass(LocalDate.class);
+		ArgumentCaptor<LocalDate> hasta = ArgumentCaptor.forClass(LocalDate.class);
+		verify(entregaRepository).buscar(desde.capture(), hasta.capture(), any(), any(), any());
+		assertEquals(LocalDate.now().withDayOfMonth(1), desde.getValue());
+		assertEquals(LocalDate.now(), hasta.getValue());
+	}
+
+	@Test
+	void losTotalesSeAgrupanPorProducto_rf21() {
+		when(movimientoRepository.totalesDeEntregas(any(), any(), eq(1), any(), any()))
+				.thenReturn(List.<Object[]>of(new Object[] { 1, "Papel higiénico", UnidadMedida.UND,
+						new BigDecimal("24"), new BigDecimal("3600") }));
+
+		List<TotalEntregaDTO> totales = service.totales(null, null, 1, null, null);
+
+		assertEquals(1, totales.size());
+		assertEquals("Papel higiénico", totales.get(0).getProducto());
+		assertEquals(new BigDecimal("24"), totales.get(0).getCantidad());
+		assertEquals(new BigDecimal("3600"), totales.get(0).getCosto());
+		verify(movimientoRepository).totalesDeEntregas(LocalDate.now().withDayOfMonth(1), LocalDate.now(), 1,
+				null, null);
+	}
+
+	@Test
+	void rangoInvertidoSeRechaza() {
+		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
+				() -> service.listar(LocalDate.of(2026, 11, 30), LocalDate.of(2026, 11, 1), null, null, null));
+
+		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+		verify(entregaRepository, never()).buscar(any(), any(), any(), any(), any());
+	}
+
+	@Test
+	void elDetalleTraeCadaLineaConSuAreaYSuLote() {
+		Persona consuelo = persona(1, "Consuelo", true);
+		when(entregaRepository.findById(4)).thenReturn(Optional.of(entregaGuardada(4, LocalDate.now(), consuelo)));
+		Producto papel = producto(1, "Papel higiénico", true, true);
+		Movimiento movimiento = new Movimiento();
+		movimiento.setIdMovimiento(70);
+		movimiento.setProducto(papel);
+		movimiento.setLote(lote(10, papel, "150", null));
+		movimiento.setArea(area(1, "Baño 1"));
+		movimiento.setCantidad(BigDecimal.ONE);
+		movimiento.setCostoUnitario(new BigDecimal("150"));
+		when(movimientoRepository.deLaEntrega(4)).thenReturn(List.of(movimiento));
+
+		EntregaDTO detalle = service.detalle(4);
+
+		assertEquals(4, detalle.getIdEntrega());
+		assertEquals("Consuelo", detalle.getReceptor());
+		assertEquals(1, detalle.getMovimientos().size());
+		assertEquals("Baño 1", detalle.getMovimientos().get(0).getArea());
+		assertEquals(10, detalle.getMovimientos().get(0).getIdLote());
+	}
+
+	@Test
+	void elDetalleDeUnaEntregaInexistenteDaNoEncontrado() {
+		when(entregaRepository.findById(99)).thenReturn(Optional.empty());
+
+		assertThrows(ModeloNotFoundException.class, () -> service.detalle(99));
+	}
+
 	private void prepararGuardado() {
 		when(entregaRepository.save(any(Entrega.class))).thenAnswer(i -> {
 			Entrega entrega = i.getArgument(0);
@@ -378,9 +503,19 @@ class EntregaServiceTest {
 
 	private EntregaDTO entrega(LineaEntregaDTO... lineas) {
 		EntregaDTO dto = new EntregaDTO();
-		dto.setReceptor("Consuelo");
+		dto.setIdPersona(1);
 		dto.setLineas(List.of(lineas));
 		return dto;
+	}
+
+	private Entrega entregaGuardada(int id, LocalDate fecha, Persona persona) {
+		Entrega entrega = new Entrega();
+		entrega.setIdEntrega(id);
+		entrega.setFecha(fecha);
+		entrega.setPersona(persona);
+		entrega.setUsuario(usuario("mary"));
+		entrega.setCreadoEn(java.time.LocalDateTime.now());
+		return entrega;
 	}
 
 	private LineaEntregaDTO linea(Integer idProducto, Integer idLote, Integer idArea, String cantidad) {
@@ -423,6 +558,14 @@ class EntregaServiceTest {
 
 	private LoteConSaldo disponible(Lote lote, String saldo) {
 		return new LoteConSaldo(lote, new BigDecimal(saldo));
+	}
+
+	private Persona persona(int id, String nombre, boolean activo) {
+		Persona persona = new Persona();
+		persona.setIdPersona(id);
+		persona.setNombre(nombre);
+		persona.setActivo(activo);
+		return persona;
 	}
 
 	private Usuario usuario(String nombre) {

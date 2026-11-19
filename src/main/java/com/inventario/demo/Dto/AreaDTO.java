@@ -27,11 +27,11 @@ public class AreaDTO {
 	@Size(max = 10, message = "El número del área no puede superar los 10 caracteres")
 	private String numero;
 
-	@NotNull(message = "El responsable es obligatorio")
-	private Integer idResponsable;
+	@NotNull(message = "La persona a cargo es obligatoria")
+	private Integer idPersona;
 
-	/** Nombre del responsable, solo de lectura: lo completa el servidor. */
-	private String responsable;
+	/** Nombre de la persona a cargo, solo de lectura: lo completa el servidor. */
+	private String persona;
 
 	private boolean activo = true;
 

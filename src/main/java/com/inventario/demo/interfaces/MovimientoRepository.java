@@ -63,4 +63,54 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, Integer>
 			""")
 	List<Movimiento> kardex(@Param("idProducto") Integer idProducto, @Param("desde") LocalDate desde,
 			@Param("hasta") LocalDate hasta);
+
+	/**
+	 * Líneas de una entrega, con su producto, su área y su lote. Es el detalle
+	 * del historial y la lista de la que se elige qué devolver (ECUS-05).
+	 */
+	@Query("""
+			SELECT m
+			FROM Movimiento m
+			JOIN FETCH m.producto
+			LEFT JOIN FETCH m.lote
+			LEFT JOIN FETCH m.area
+			WHERE m.entrega.idEntrega = :idEntrega
+			ORDER BY m.idMovimiento ASC
+			""")
+	List<Movimiento> deLaEntrega(@Param("idEntrega") Integer idEntrega);
+
+	/**
+	 * Totales por producto para el filtro del historial (ECUS-17). El filtro por
+	 * área se aplica acá sobre la línea, que es donde vive el destino: filtrar por
+	 * el baño 6 suma solo lo que fue al baño 6, no la entrega completa.
+	 */
+	@Query("""
+			SELECT m.producto.idProducto, m.producto.nombre, m.producto.unidad,
+			       SUM(m.cantidad), SUM(m.cantidad * m.costoUnitario)
+			FROM Movimiento m
+			WHERE m.entrega IS NOT NULL
+			  AND m.fecha BETWEEN :desde AND :hasta
+			  AND (:idPersona IS NULL OR m.entrega.persona.idPersona = :idPersona)
+			  AND (:idArea IS NULL OR m.area.idArea = :idArea)
+			  AND (:idProducto IS NULL OR m.producto.idProducto = :idProducto)
+			GROUP BY m.producto.idProducto, m.producto.nombre, m.producto.unidad
+			ORDER BY m.producto.nombre
+			""")
+	List<Object[]> totalesDeEntregas(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta,
+			@Param("idPersona") Integer idPersona, @Param("idArea") Integer idArea,
+			@Param("idProducto") Integer idProducto);
+
+	/**
+	 * Cuántas líneas y cuántos destinos tiene cada entrega del historial, en una
+	 * sola consulta. `destinos` son las áreas distintas; las líneas sin área van
+	 * todas a la persona y cuentan como un destino más.
+	 */
+	@Query("""
+			SELECT m.entrega.idEntrega, COUNT(m), COUNT(DISTINCT m.area.idArea),
+			       SUM(CASE WHEN m.area IS NULL THEN 1 ELSE 0 END)
+			FROM Movimiento m
+			WHERE m.entrega.idEntrega IN :ids
+			GROUP BY m.entrega.idEntrega
+			""")
+	List<Object[]> resumenDeEntregas(@Param("ids") List<Integer> ids);
 }

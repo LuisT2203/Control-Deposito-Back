@@ -23,5 +23,5 @@ public interface AreaRepository extends JpaRepository<Area, Integer> {
 
 	boolean existsByNumeroAndIdAreaNot(String numero, Integer idArea);
 
-	boolean existsByResponsableIdResponsableAndActivoTrue(Integer idResponsable);
+	boolean existsByPersonaIdPersonaAndActivoTrue(Integer idPersona);
 }

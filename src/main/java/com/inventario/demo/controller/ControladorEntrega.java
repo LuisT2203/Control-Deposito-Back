@@ -1,11 +1,17 @@
 package com.inventario.demo.controller;
 
+import java.time.LocalDate;
+
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.inventario.demo.Dto.EntregaDTO;
@@ -22,6 +28,39 @@ public class ControladorEntrega {
 
 	public ControladorEntrega(IEntregaService entregaService) {
 		this.entregaService = entregaService;
+	}
+
+	/**
+	 * Historial de entregas. Sin fechas toma el mes en curso, que es el uso real:
+	 * «qué se le entregó a Consuelo este mes» (RF21).
+	 */
+	@GetMapping
+	public ResponseEntity<MensajeResponse> listar(
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+			@RequestParam(required = false) Integer idPersona,
+			@RequestParam(required = false) Integer idArea,
+			@RequestParam(required = false) Integer idProducto) {
+		return ResponseEntity.ok(MensajeResponse.builder().mensaje("Entregas encontradas")
+				.object(entregaService.listar(desde, hasta, idPersona, idArea, idProducto)).build());
+	}
+
+	/** Totales por producto con el mismo filtro, para no abrir entrega por entrega. */
+	@GetMapping("/totales")
+	public ResponseEntity<MensajeResponse> totales(
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+			@RequestParam(required = false) Integer idPersona,
+			@RequestParam(required = false) Integer idArea,
+			@RequestParam(required = false) Integer idProducto) {
+		return ResponseEntity.ok(MensajeResponse.builder().mensaje("Totales de entregas")
+				.object(entregaService.totales(desde, hasta, idPersona, idArea, idProducto)).build());
+	}
+
+	@GetMapping("/{id}")
+	public ResponseEntity<MensajeResponse> detalle(@PathVariable Integer id) {
+		return ResponseEntity.ok(MensajeResponse.builder().mensaje("Entrega encontrada")
+				.object(entregaService.detalle(id)).build());
 	}
 
 	@PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)

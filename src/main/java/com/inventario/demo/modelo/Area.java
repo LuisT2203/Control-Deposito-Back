@@ -43,8 +43,8 @@ public class Area {
 	private String numero;
 
 	@ManyToOne(optional = false)
-	@JoinColumn(name = "id_responsable", nullable = false)
-	private Responsable responsable;
+	@JoinColumn(name = "id_persona", nullable = false)
+	private Persona persona;
 
 	@Column(nullable = false)
 	private boolean activo = true;

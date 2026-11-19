@@ -15,14 +15,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.inventario.demo.Dto.EntregaDTO;
+import com.inventario.demo.Dto.EntregaResumenDTO;
 import com.inventario.demo.Dto.LineaEntregaDTO;
 import com.inventario.demo.Dto.LineaEntregaResultadoDTO;
+import com.inventario.demo.Dto.TotalEntregaDTO;
 import com.inventario.demo.interfaces.AreaProductoRepository;
 import com.inventario.demo.interfaces.AreaRepository;
 import com.inventario.demo.interfaces.EntregaRepository;
 import com.inventario.demo.interfaces.LoteRepository;
 import com.inventario.demo.interfaces.MovimientoRepository;
 import com.inventario.demo.interfaces.PeriodoAreaRepository;
+import com.inventario.demo.interfaces.PersonaRepository;
 import com.inventario.demo.interfaces.ProductoRepository;
 import com.inventario.demo.interfacesService.IEntregaService;
 import com.inventario.demo.interfacesService.ILoteService;
@@ -32,9 +35,12 @@ import com.inventario.demo.modelo.Lote;
 import com.inventario.demo.modelo.LoteConSaldo;
 import com.inventario.demo.modelo.Movimiento;
 import com.inventario.demo.modelo.PeriodoArea;
+import com.inventario.demo.modelo.Persona;
 import com.inventario.demo.modelo.Producto;
 import com.inventario.demo.modelo.TipoMovimiento;
+import com.inventario.demo.modelo.UnidadMedida;
 import com.inventario.demo.modelo.Usuario;
+import com.inventario.demo.utils.ModeloNotFoundException;
 import com.inventario.demo.utils.ReglaNegocioException;
 
 /**
@@ -47,7 +53,6 @@ import com.inventario.demo.utils.ReglaNegocioException;
 @Service
 public class EntregaService implements IEntregaService {
 
-	private static final int RECEPTOR_MAXIMO = 80;
 	private static final int OBSERVACION_MAXIMA = 255;
 
 	private final EntregaRepository entregaRepository;
@@ -57,13 +62,14 @@ public class EntregaService implements IEntregaService {
 	private final AreaRepository areaRepository;
 	private final AreaProductoRepository areaProductoRepository;
 	private final PeriodoAreaRepository periodoAreaRepository;
+	private final PersonaRepository personaRepository;
 	private final ILoteService loteService;
 	private final AuditoriaService auditoria;
 
 	public EntregaService(EntregaRepository entregaRepository, MovimientoRepository movimientoRepository,
 			ProductoRepository productoRepository, LoteRepository loteRepository, AreaRepository areaRepository,
 			AreaProductoRepository areaProductoRepository, PeriodoAreaRepository periodoAreaRepository,
-			ILoteService loteService, AuditoriaService auditoria) {
+			PersonaRepository personaRepository, ILoteService loteService, AuditoriaService auditoria) {
 		this.entregaRepository = entregaRepository;
 		this.movimientoRepository = movimientoRepository;
 		this.productoRepository = productoRepository;
@@ -71,6 +77,7 @@ public class EntregaService implements IEntregaService {
 		this.areaRepository = areaRepository;
 		this.areaProductoRepository = areaProductoRepository;
 		this.periodoAreaRepository = periodoAreaRepository;
+		this.personaRepository = personaRepository;
 		this.loteService = loteService;
 		this.auditoria = auditoria;
 	}
@@ -82,18 +89,18 @@ public class EntregaService implements IEntregaService {
 		if (dto == null) {
 			throw new ReglaNegocioException("La entrega es obligatoria", HttpStatus.BAD_REQUEST);
 		}
-		String receptor = textoObligatorio(dto.getReceptor(), "El receptor", RECEPTOR_MAXIMO);
 		String observacion = textoOpcional(dto.getObservacion());
 		if (dto.getLineas() == null || dto.getLineas().isEmpty()) {
 			throw new ReglaNegocioException("La entrega necesita al menos una línea", HttpStatus.BAD_REQUEST);
 		}
 
+		Persona persona = personaQueRecibe(dto.getIdPersona());
 		LocalDate hoy = LocalDate.now();
 		List<LineaResuelta> lineas = resolverLineas(dto.getLineas(), hoy);
 
 		Entrega entrega = new Entrega();
 		entrega.setFecha(hoy);
-		entrega.setReceptor(receptor);
+		entrega.setPersona(persona);
 		entrega.setUsuario(usuario);
 		entrega.setObservacion(observacion);
 		entrega.setCreadoEn(LocalDateTime.now());
@@ -113,7 +120,7 @@ public class EntregaService implements IEntregaService {
 			movimiento.setUsuario(usuario);
 			movimiento.setObservacion(linea.observacion());
 			movimiento.setCreadoEn(LocalDateTime.now());
-			movimientos.add(aResultado(movimientoRepository.save(movimiento), linea));
+			movimientos.add(aResultado(movimientoRepository.save(movimiento)));
 		}
 
 		for (LineaResuelta linea : lineas) {
@@ -126,11 +133,84 @@ public class EntregaService implements IEntregaService {
 		respuesta.setIdEntrega(guardada.getIdEntrega());
 		respuesta.setFecha(guardada.getFecha());
 		respuesta.setUsuario(usuario.getUsuario());
-		respuesta.setReceptor(guardada.getReceptor());
+		respuesta.setIdPersona(persona.getIdPersona());
+		respuesta.setReceptor(persona.getNombre());
 		respuesta.setObservacion(guardada.getObservacion());
 		respuesta.setCreadoEn(guardada.getCreadoEn());
 		respuesta.setMovimientos(movimientos);
 		return respuesta;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<EntregaResumenDTO> listar(LocalDate desde, LocalDate hasta, Integer idPersona, Integer idArea,
+			Integer idProducto) {
+		Rango rango = rango(desde, hasta);
+		List<Entrega> entregas = entregaRepository.buscar(rango.desde(), rango.hasta(), idPersona, idArea,
+				idProducto);
+		if (entregas.isEmpty()) {
+			return List.of();
+		}
+		Map<Integer, Object[]> resumen = new HashMap<>();
+		for (Object[] fila : movimientoRepository
+				.resumenDeEntregas(entregas.stream().map(Entrega::getIdEntrega).toList())) {
+			resumen.put((Integer) fila[0], fila);
+		}
+		return entregas.stream().map(entrega -> {
+			Object[] fila = resumen.get(entrega.getIdEntrega());
+			EntregaResumenDTO dto = new EntregaResumenDTO();
+			dto.setIdEntrega(entrega.getIdEntrega());
+			dto.setFecha(entrega.getFecha());
+			dto.setIdPersona(entrega.getPersona().getIdPersona());
+			dto.setReceptor(entrega.getPersona().getNombre());
+			dto.setUsuario(entrega.getUsuario().getUsuario());
+			dto.setObservacion(entrega.getObservacion());
+			if (fila != null) {
+				long lineas = ((Number) fila[1]).longValue();
+				long areas = ((Number) fila[2]).longValue();
+				long sinArea = fila[3] == null ? 0 : ((Number) fila[3]).longValue();
+				dto.setCantidadLineas(lineas);
+				dto.setCantidadDestinos(areas + (sinArea > 0 ? 1 : 0));
+			}
+			return dto;
+		}).toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<TotalEntregaDTO> totales(LocalDate desde, LocalDate hasta, Integer idPersona, Integer idArea,
+			Integer idProducto) {
+		Rango rango = rango(desde, hasta);
+		return movimientoRepository.totalesDeEntregas(rango.desde(), rango.hasta(), idPersona, idArea, idProducto)
+				.stream().map(fila -> {
+					TotalEntregaDTO dto = new TotalEntregaDTO();
+					dto.setIdProducto((Integer) fila[0]);
+					dto.setProducto((String) fila[1]);
+					dto.setUnidad((UnidadMedida) fila[2]);
+					dto.setCantidad((BigDecimal) fila[3]);
+					dto.setCosto(fila[4] == null ? BigDecimal.ZERO : (BigDecimal) fila[4]);
+					return dto;
+				}).toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public EntregaDTO detalle(Integer id) {
+		Entrega entrega = entregaRepository.findById(id)
+				.orElseThrow(() -> new ModeloNotFoundException("Entrega no encontrada"));
+		List<LineaEntregaResultadoDTO> movimientos = movimientoRepository.deLaEntrega(id).stream()
+				.map(this::aResultado)
+				.toList();
+		EntregaDTO dto = new EntregaDTO();
+		dto.setIdEntrega(entrega.getIdEntrega());
+		dto.setFecha(entrega.getFecha());
+		dto.setUsuario(entrega.getUsuario().getUsuario());
+		dto.setIdPersona(entrega.getPersona().getIdPersona());
+		dto.setReceptor(entrega.getPersona().getNombre());
+		dto.setObservacion(entrega.getObservacion());
+		dto.setCreadoEn(entrega.getCreadoEn());
+		dto.setMovimientos(movimientos);
+		return dto;
 	}
 
 	/** Valida y resuelve todas las líneas antes de escribir nada. */
@@ -305,18 +385,40 @@ public class EntregaService implements IEntregaService {
 		return usuario;
 	}
 
+	/**
+	 * Sin fechas se toma el mes en curso, que es el uso real: «qué se le entregó
+	 * a Consuelo este mes». Un rango al revés es un error de entrada.
+	 */
+	private Rango rango(LocalDate desde, LocalDate hasta) {
+		LocalDate hoy = LocalDate.now();
+		LocalDate inicio = desde != null ? desde : hoy.withDayOfMonth(1);
+		LocalDate fin = hasta != null ? hasta : hoy;
+		if (inicio.isAfter(fin)) {
+			throw new ReglaNegocioException("El rango de fechas está al revés", HttpStatus.BAD_REQUEST);
+		}
+		return new Rango(inicio, fin);
+	}
+
+	/** Quien recibe sale del catálogo y tiene que estar activo (RN03, D43). */
+	private Persona personaQueRecibe(Integer idPersona) {
+		if (idPersona == null) {
+			throw new ReglaNegocioException("Elegí quién recibe la entrega", HttpStatus.BAD_REQUEST);
+		}
+		Persona persona = personaRepository.findById(idPersona)
+				.orElseThrow(() -> new ReglaNegocioException("Esa persona no está disponible para recibir",
+						HttpStatus.BAD_REQUEST));
+		if (!persona.isActivo()) {
+			throw new ReglaNegocioException("Esa persona no está disponible para recibir",
+					HttpStatus.CONFLICT);
+		}
+		return persona;
+	}
+
 	private BigDecimal mayorQueCero(BigDecimal valor, String campo) {
 		if (valor == null || valor.compareTo(BigDecimal.ZERO) <= 0) {
 			throw new ReglaNegocioException(campo + " debe ser mayor que cero", HttpStatus.BAD_REQUEST);
 		}
 		return valor;
-	}
-
-	private String textoObligatorio(String texto, String campo, int maximo) {
-		if (texto == null || texto.isBlank()) {
-			throw new ReglaNegocioException(campo + " es obligatorio", HttpStatus.BAD_REQUEST);
-		}
-		return recortar(texto, campo, maximo);
 	}
 
 	private String textoOpcional(String texto) {
@@ -335,20 +437,23 @@ public class EntregaService implements IEntregaService {
 		return limpio;
 	}
 
-	private LineaEntregaResultadoDTO aResultado(Movimiento movimiento, LineaResuelta linea) {
+	private LineaEntregaResultadoDTO aResultado(Movimiento movimiento) {
 		LineaEntregaResultadoDTO dto = new LineaEntregaResultadoDTO();
 		dto.setIdMovimiento(movimiento.getIdMovimiento());
-		dto.setIdProducto(linea.producto().getIdProducto());
-		dto.setProducto(linea.producto().getNombre());
-		dto.setIdArea(linea.area() == null ? null : linea.area().getIdArea());
-		dto.setArea(linea.area() == null ? null : linea.area().getNombre());
-		dto.setCantidad(linea.cantidad());
-		dto.setIdLote(linea.lote().getIdLote());
-		dto.setCostoUnitario(linea.lote().getCostoUnitario());
-		dto.setFechaVencimiento(linea.lote().getFechaVencimiento());
+		dto.setIdProducto(movimiento.getProducto().getIdProducto());
+		dto.setProducto(movimiento.getProducto().getNombre());
+		dto.setIdArea(movimiento.getArea() == null ? null : movimiento.getArea().getIdArea());
+		dto.setArea(movimiento.getArea() == null ? null : movimiento.getArea().getNombre());
+		dto.setCantidad(movimiento.getCantidad());
+		dto.setIdLote(movimiento.getLote().getIdLote());
+		dto.setCostoUnitario(movimiento.getCostoUnitario());
+		dto.setFechaVencimiento(movimiento.getLote().getFechaVencimiento());
 		return dto;
 	}
 
 	private record LineaResuelta(Producto producto, Lote lote, Area area, BigDecimal cantidad, String observacion) {
+	}
+
+	private record Rango(LocalDate desde, LocalDate hasta) {
 	}
 }

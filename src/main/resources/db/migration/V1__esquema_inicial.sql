@@ -25,13 +25,14 @@ CREATE TABLE usuario (
   CONSTRAINT fk_usuario_editor FOREIGN KEY (actualizado_por) REFERENCES usuario (id_usu)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE responsable (
-  id_responsable  INT AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE persona (
+  id_persona      INT AUTO_INCREMENT PRIMARY KEY,
   nombre          VARCHAR(80) NOT NULL,
   activo          BOOLEAN NOT NULL DEFAULT TRUE,
   actualizado_en  DATETIME NULL,
   actualizado_por INT NULL,
-  CONSTRAINT fk_responsable_editor FOREIGN KEY (actualizado_por) REFERENCES usuario (id_usu)
+  CONSTRAINT uq_persona_nombre UNIQUE (nombre),
+  CONSTRAINT fk_persona_editor FOREIGN KEY (actualizado_por) REFERENCES usuario (id_usu)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE area (
@@ -39,12 +40,12 @@ CREATE TABLE area (
   nombre          VARCHAR(80) NOT NULL UNIQUE,
   tipo            VARCHAR(20) NOT NULL,
   numero          VARCHAR(10) NULL UNIQUE,
-  id_responsable  INT NOT NULL,
+  id_persona      INT NOT NULL,
   activo          BOOLEAN NOT NULL DEFAULT TRUE,
   actualizado_en  DATETIME NULL,
   actualizado_por INT NULL,
   CONSTRAINT ck_area_tipo CHECK (tipo IN ('BANO', 'COCINA', 'ENFERMERIA', 'COSMETOLOGIA', 'OTRO')),
-  CONSTRAINT fk_area_responsable FOREIGN KEY (id_responsable) REFERENCES responsable (id_responsable),
+  CONSTRAINT fk_area_persona FOREIGN KEY (id_persona) REFERENCES persona (id_persona),
   CONSTRAINT fk_area_editor FOREIGN KEY (actualizado_por) REFERENCES usuario (id_usu)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -94,12 +95,14 @@ CREATE TABLE lote (
 CREATE TABLE entrega (
   id_entrega  INT AUTO_INCREMENT PRIMARY KEY,
   fecha       DATE NOT NULL,
-  receptor    VARCHAR(80) NOT NULL,
+  id_persona  INT NOT NULL,
   id_usuario  INT NOT NULL,
   observacion VARCHAR(255) NULL,
   creado_en   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_entrega_persona FOREIGN KEY (id_persona) REFERENCES persona (id_persona),
   CONSTRAINT fk_entrega_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id_usu),
-  INDEX ix_entrega_fecha (fecha)
+  INDEX ix_entrega_fecha (fecha),
+  INDEX ix_entrega_persona_fecha (id_persona, fecha)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE movimiento (

@@ -29,12 +29,12 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import com.inventario.demo.Dto.AreaDTO;
 import com.inventario.demo.interfaces.AreaProductoRepository;
 import com.inventario.demo.interfaces.AreaRepository;
+import com.inventario.demo.interfaces.PersonaRepository;
 import com.inventario.demo.interfaces.ProductoRepository;
-import com.inventario.demo.interfaces.ResponsableRepository;
 import com.inventario.demo.modelo.Area;
 import com.inventario.demo.modelo.AreaProducto;
+import com.inventario.demo.modelo.Persona;
 import com.inventario.demo.modelo.Producto;
-import com.inventario.demo.modelo.Responsable;
 import com.inventario.demo.modelo.TipoArea;
 import com.inventario.demo.modelo.UnidadMedida;
 import com.inventario.demo.modelo.Usuario;
@@ -50,7 +50,7 @@ class AreaServiceTest {
 	@Mock
 	private ProductoRepository productoRepository;
 	@Mock
-	private ResponsableRepository responsableRepository;
+	private PersonaRepository personaRepository;
 	@Mock
 	private AuditoriaService auditoria;
 
@@ -59,7 +59,7 @@ class AreaServiceTest {
 	@BeforeEach
 	void setUp() {
 		service = new AreaService(areaRepository, areaProductoRepository, productoRepository,
-				responsableRepository, auditoria);
+				personaRepository, auditoria);
 		SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("hermana", "x",
 				List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
 	}
@@ -93,9 +93,9 @@ class AreaServiceTest {
 	}
 
 	@Test
-	void areaExigeResponsableActivo_rn35() {
+	void areaExigePersonaActiva_rn35() {
 		when(areaRepository.existsByNombreIgnoreCase("Baño 1")).thenReturn(false);
-		when(responsableRepository.findById(1)).thenReturn(Optional.of(responsable(1, "Ana", false)));
+		when(personaRepository.findById(1)).thenReturn(Optional.of(persona(1, "Ana", false)));
 
 		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
 				() -> service.guardar(dto("Baño 1", null, 1, List.of())));
@@ -107,7 +107,7 @@ class AreaServiceTest {
 	@Test
 	void noSeHabilitaUnProductoDadoDeBaja_rn33() {
 		when(areaRepository.existsByNombreIgnoreCase("Baño 1")).thenReturn(false);
-		when(responsableRepository.findById(1)).thenReturn(Optional.of(responsable(1, "Ana", true)));
+		when(personaRepository.findById(1)).thenReturn(Optional.of(persona(1, "Ana", true)));
 		when(areaRepository.save(any(Area.class))).thenAnswer(i -> conId(i.getArgument(0), 1));
 		when(productoRepository.findAllById(List.of(1))).thenReturn(List.of(producto(1, "Jabón", false)));
 
@@ -121,7 +121,7 @@ class AreaServiceTest {
 	@Test
 	void seGuardanSoloLosProductosHabilitados_rn33() {
 		when(areaRepository.existsByNombreIgnoreCase("Baño 1")).thenReturn(false);
-		when(responsableRepository.findById(1)).thenReturn(Optional.of(responsable(1, "Ana", true)));
+		when(personaRepository.findById(1)).thenReturn(Optional.of(persona(1, "Ana", true)));
 		when(areaRepository.save(any(Area.class))).thenAnswer(i -> conId(i.getArgument(0), 1));
 		when(productoRepository.findAllById(List.of(1, 2)))
 				.thenReturn(List.of(producto(1, "Jabón", true), producto(2, "Papel toalla", true)));
@@ -142,7 +142,7 @@ class AreaServiceTest {
 		Area area = area(1, "Baño 1", true);
 		when(areaRepository.findById(1)).thenReturn(Optional.of(area));
 		when(areaRepository.existsByNombreIgnoreCaseAndIdAreaNot("Baño 1", 1)).thenReturn(false);
-		when(responsableRepository.findById(1)).thenReturn(Optional.of(responsable(1, "Ana", true)));
+		when(personaRepository.findById(1)).thenReturn(Optional.of(persona(1, "Ana", true)));
 		when(areaRepository.save(any(Area.class))).thenAnswer(i -> i.getArgument(0));
 		when(areaProductoRepository.porArea(List.of(1)))
 				.thenReturn(List.of(habilitacion(area, producto(2, "Papel toalla", true))));
@@ -172,7 +172,7 @@ class AreaServiceTest {
 	@Test
 	void laFichaDeAreaGuardaQuienYCuando_rnf06() {
 		when(areaRepository.existsByNombreIgnoreCase("Baño 1")).thenReturn(false);
-		when(responsableRepository.findById(1)).thenReturn(Optional.of(responsable(1, "Ana", true)));
+		when(personaRepository.findById(1)).thenReturn(Optional.of(persona(1, "Ana", true)));
 		when(auditoria.usuarioActual()).thenReturn(usuario("hermana"));
 		when(areaRepository.save(any(Area.class))).thenAnswer(i -> conId(i.getArgument(0), 1));
 
@@ -182,12 +182,12 @@ class AreaServiceTest {
 		assertNotNull(creada.getActualizadoEn());
 	}
 
-	private AreaDTO dto(String nombre, String numero, Integer idResponsable, List<Integer> idsProductos) {
+	private AreaDTO dto(String nombre, String numero, Integer idPersona, List<Integer> idsProductos) {
 		AreaDTO dto = new AreaDTO();
 		dto.setNombre(nombre);
 		dto.setTipo(TipoArea.BANO);
 		dto.setNumero(numero);
-		dto.setIdResponsable(idResponsable);
+		dto.setIdPersona(idPersona);
 		dto.setIdsProductos(idsProductos);
 		return dto;
 	}
@@ -197,7 +197,7 @@ class AreaServiceTest {
 		area.setIdArea(id);
 		area.setNombre(nombre);
 		area.setTipo(TipoArea.BANO);
-		area.setResponsable(responsable(1, "Ana", true));
+		area.setPersona(persona(1, "Ana", true));
 		area.setActivo(activo);
 		return area;
 	}
@@ -214,12 +214,12 @@ class AreaServiceTest {
 		return fila;
 	}
 
-	private Responsable responsable(int id, String nombre, boolean activo) {
-		Responsable responsable = new Responsable();
-		responsable.setIdResponsable(id);
-		responsable.setNombre(nombre);
-		responsable.setActivo(activo);
-		return responsable;
+	private Persona persona(int id, String nombre, boolean activo) {
+		Persona persona = new Persona();
+		persona.setIdPersona(id);
+		persona.setNombre(nombre);
+		persona.setActivo(activo);
+		return persona;
 	}
 
 	private Producto producto(int id, String nombre, boolean activo) {

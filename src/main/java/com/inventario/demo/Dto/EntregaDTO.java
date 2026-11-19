@@ -5,15 +5,17 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Cabecera de entrega: receptor, observación y las líneas con sus destinos.
- * El área va en cada línea, así una sola entrega reparte a varios baños (D42).
+ * Cabecera de entrega: la persona que recibe, la observación y las líneas con
+ * sus destinos. El área va en cada línea, así una sola entrega reparte a varios
+ * baños (D42). El receptor es `idPersona`: una clave del catálogo y no un
+ * nombre suelto (D43).
  */
 @Getter
 @Setter
@@ -23,8 +25,10 @@ public class EntregaDTO {
 	private LocalDate fecha;
 	private String usuario;
 
-	@NotBlank(message = "El receptor es obligatorio")
-	@Size(max = 80, message = "El receptor no puede superar los 80 caracteres")
+	@NotNull(message = "Elegí quién recibe la entrega")
+	private Integer idPersona;
+
+	/** Nombre de quien recibe, solo de lectura: lo completa el servidor. */
 	private String receptor;
 
 	@Size(max = 255, message = "La observación no puede superar los 255 caracteres")

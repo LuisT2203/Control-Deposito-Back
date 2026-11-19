@@ -7,14 +7,15 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Una persona del personal, con área a cargo o sin ella (D44). */
 @Getter
 @Setter
-public class ResponsableDTO {
+public class PersonaDTO {
 
-	private Integer idResponsable;
+	private Integer idPersona;
 
-	@NotBlank(message = "El nombre del responsable es obligatorio")
-	@Size(max = 80, message = "El nombre del responsable no puede superar los 80 caracteres")
+	@NotBlank(message = "El nombre es obligatorio")
+	@Size(max = 80, message = "El nombre no puede superar los 80 caracteres")
 	private String nombre;
 
 	private boolean activo = true;
