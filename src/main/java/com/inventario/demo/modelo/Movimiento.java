@@ -23,8 +23,9 @@ import org.hibernate.type.SqlTypes;
 
 /**
  * Un movimiento del kárdex. Nunca se edita ni se borra: corregir es un ajuste
- * con observación (RN01, D15). `id_entrega` e `id_movimiento_origen` se mapean
- * en las rebanadas de entregas y devoluciones.
+ * con observación (RN01, D15). Una devolución apunta con `movimientoOrigen` al
+ * movimiento de entrega del que salió, y así se controla el tope acumulado
+ * (D18).
  */
 @Entity
 @Table(name = "movimiento")
@@ -72,6 +73,10 @@ public class Movimiento {
 	@ManyToOne
 	@JoinColumn(name = "id_area")
 	private Area area;
+
+	@ManyToOne
+	@JoinColumn(name = "id_movimiento_origen")
+	private Movimiento movimientoOrigen;
 
 	@ManyToOne(optional = false)
 	@JoinColumn(name = "id_usuario", nullable = false)

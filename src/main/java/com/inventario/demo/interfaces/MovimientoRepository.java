@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.inventario.demo.modelo.Movimiento;
+import com.inventario.demo.modelo.TipoMovimiento;
 
 public interface MovimientoRepository extends JpaRepository<Movimiento, Integer> {
 
@@ -78,6 +79,20 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, Integer>
 			ORDER BY m.idMovimiento ASC
 			""")
 	List<Movimiento> deLaEntrega(@Param("idEntrega") Integer idEntrega);
+
+	/**
+	 * Lo ya devuelto de cada movimiento de entrega, para controlar el tope
+	 * acumulado (D18). Una devolución apunta con `id_movimiento_origen` al
+	 * movimiento original, así que sumar por origen alcanza.
+	 */
+	@Query("""
+			SELECT m.movimientoOrigen.idMovimiento, SUM(m.cantidad)
+			FROM Movimiento m
+			WHERE m.tipo = :tipo
+			  AND m.movimientoOrigen.idMovimiento IN :ids
+			GROUP BY m.movimientoOrigen.idMovimiento
+			""")
+	List<Object[]> sumaDevueltaPorOrigen(@Param("tipo") TipoMovimiento tipo, @Param("ids") List<Integer> ids);
 
 	/**
 	 * Totales por producto para el filtro del historial (ECUS-17). El filtro por

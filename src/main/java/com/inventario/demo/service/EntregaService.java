@@ -198,8 +198,16 @@ public class EntregaService implements IEntregaService {
 	public EntregaDTO detalle(Integer id) {
 		Entrega entrega = entregaRepository.findById(id)
 				.orElseThrow(() -> new ModeloNotFoundException("Entrega no encontrada"));
-		List<LineaEntregaResultadoDTO> movimientos = movimientoRepository.deLaEntrega(id).stream()
-				.map(this::aResultado)
+		List<Movimiento> movimientos = movimientoRepository.deLaEntrega(id);
+		Map<Integer, BigDecimal> devuelto = devueltoPorLinea(movimientos);
+		List<LineaEntregaResultadoDTO> lineas = movimientos.stream()
+				.map(movimiento -> {
+					LineaEntregaResultadoDTO dto = aResultado(movimiento);
+					BigDecimal devuelta = devuelto.getOrDefault(movimiento.getIdMovimiento(), BigDecimal.ZERO);
+					dto.setCantidadDevuelta(devuelta);
+					dto.setCantidadDisponible(movimiento.getCantidad().subtract(devuelta));
+					return dto;
+				})
 				.toList();
 		EntregaDTO dto = new EntregaDTO();
 		dto.setIdEntrega(entrega.getIdEntrega());
@@ -209,8 +217,25 @@ public class EntregaService implements IEntregaService {
 		dto.setReceptor(entrega.getPersona().getNombre());
 		dto.setObservacion(entrega.getObservacion());
 		dto.setCreadoEn(entrega.getCreadoEn());
-		dto.setMovimientos(movimientos);
+		dto.setMovimientos(lineas);
 		return dto;
+	}
+
+	/**
+	 * Lo ya devuelto de cada línea de esta entrega, en una sola consulta, para que
+	 * la pantalla sepa cuánto queda por devolver sin pedir línea por línea.
+	 */
+	private Map<Integer, BigDecimal> devueltoPorLinea(List<Movimiento> movimientos) {
+		List<Integer> ids = movimientos.stream().map(Movimiento::getIdMovimiento).toList();
+		if (ids.isEmpty()) {
+			return Map.of();
+		}
+		Map<Integer, BigDecimal> devuelto = new HashMap<>();
+		for (Object[] fila : movimientoRepository
+				.sumaDevueltaPorOrigen(TipoMovimiento.DEVOLUCION, ids)) {
+			devuelto.put((Integer) fila[0], (BigDecimal) fila[1]);
+		}
+		return devuelto;
 	}
 
 	/** Valida y resuelve todas las líneas antes de escribir nada. */

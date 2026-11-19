@@ -20,4 +20,8 @@ public class LineaEntregaResultadoDTO {
 	private Integer idLote;
 	private BigDecimal costoUnitario;
 	private LocalDate fechaVencimiento;
+	/** Lo que ya volvió de esta línea; solo lo llena el detalle (D18). */
+	private BigDecimal cantidadDevuelta;
+	/** Lo que todavía se puede devolver: cantidad menos lo devuelto (RN25). */
+	private BigDecimal cantidadDisponible;
 }
