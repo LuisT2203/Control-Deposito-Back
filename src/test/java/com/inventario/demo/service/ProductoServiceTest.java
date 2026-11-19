@@ -71,6 +71,18 @@ class ProductoServiceTest {
 	}
 
 	@Test
+	void laFichaMarcaSiSeEntregaDeAUnoPorArea_d41() {
+		when(productoRepository.existsByNombreIgnoreCase("Papel higiénico")).thenReturn(false);
+		when(productoRepository.save(any(Producto.class))).thenAnswer(i -> i.getArgument(0));
+		ProductoDTO dto = dto("Papel higiénico");
+		dto.setUnaPorArea(true);
+
+		ProductoDTO creado = service.guardar(dto);
+
+		assertTrue(creado.isUnaPorArea());
+	}
+
+	@Test
 	void todaFichaGuardaQuienYCuando_rnf06() {
 		when(productoRepository.existsByNombreIgnoreCase("Jabón líquido Dove 500 ml")).thenReturn(false);
 		when(auditoria.usuarioActual()).thenReturn(usuario("rosita"));

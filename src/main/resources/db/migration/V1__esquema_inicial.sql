@@ -54,6 +54,7 @@ CREATE TABLE producto (
   unidad               VARCHAR(20) NOT NULL,
   stock_minimo         DECIMAL(12,2) NOT NULL DEFAULT 0,
   controla_vencimiento BOOLEAN NOT NULL DEFAULT FALSE,
+  una_por_area         BOOLEAN NOT NULL DEFAULT FALSE,
   activo               BOOLEAN NOT NULL DEFAULT TRUE,
   actualizado_en       DATETIME NULL,
   actualizado_por      INT NULL,
@@ -93,12 +94,10 @@ CREATE TABLE lote (
 CREATE TABLE entrega (
   id_entrega  INT AUTO_INCREMENT PRIMARY KEY,
   fecha       DATE NOT NULL,
-  id_area     INT NULL,
   receptor    VARCHAR(80) NOT NULL,
   id_usuario  INT NOT NULL,
   observacion VARCHAR(255) NULL,
   creado_en   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_entrega_area FOREIGN KEY (id_area) REFERENCES area (id_area),
   CONSTRAINT fk_entrega_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id_usu),
   INDEX ix_entrega_fecha (fecha)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

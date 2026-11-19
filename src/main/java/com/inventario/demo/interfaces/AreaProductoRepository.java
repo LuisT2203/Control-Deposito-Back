@@ -19,6 +19,8 @@ public interface AreaProductoRepository extends JpaRepository<AreaProducto, Inte
 			""")
 	List<AreaProducto> porArea(Collection<Integer> idsArea);
 
+	boolean existsByAreaIdAreaAndProductoIdProducto(Integer idArea, Integer idProducto);
+
 	@Modifying(flushAutomatically = true)
 	@Query("delete from AreaProducto ap where ap.area.idArea = :idArea")
 	void borrarHabilitaciones(Integer idArea);

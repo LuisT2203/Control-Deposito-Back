@@ -45,6 +45,20 @@ public class SaldoService {
 		return sumar(movimientoRepository.sumasDelProducto(idProducto));
 	}
 
+	/** Saldo actual de cada lote de un producto. */
+	@Transactional(readOnly = true)
+	public Map<Integer, BigDecimal> saldosPorLote(Integer idProducto) {
+		Map<Integer, BigDecimal> saldos = new HashMap<>();
+		if (idProducto == null) {
+			return saldos;
+		}
+		for (Object[] fila : movimientoRepository.sumasPorLote(idProducto)) {
+			Integer idLote = ((Number) fila[0]).intValue();
+			saldos.merge(idLote, efecto(fila[1], fila[2]), BigDecimal::add);
+		}
+		return saldos;
+	}
+
 	/** Saldo al cierre del día anterior a `fecha`. */
 	@Transactional(readOnly = true)
 	public BigDecimal saldoAntesDe(Integer idProducto, LocalDate fecha) {

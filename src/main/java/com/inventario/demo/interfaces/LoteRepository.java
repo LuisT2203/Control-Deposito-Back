@@ -9,4 +9,6 @@ import com.inventario.demo.modelo.Lote;
 public interface LoteRepository extends JpaRepository<Lote, Integer> {
 
 	List<Lote> findByIngresoIdIngresoOrderByIdLoteAsc(Integer idIngreso);
+
+	List<Lote> findByProductoIdProductoOrderByFechaVencimientoAscIdLoteAsc(Integer idProducto);
 }

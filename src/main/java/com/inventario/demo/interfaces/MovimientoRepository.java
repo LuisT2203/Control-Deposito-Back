@@ -39,6 +39,18 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, Integer>
 			""")
 	List<Object[]> sumasAntesDe(@Param("idProducto") Integer idProducto, @Param("fecha") LocalDate fecha);
 
+	/**
+	 * Suma por lote del producto. El saldo de un lote es lo que se puede
+	 * entregar de él (RN02) y se calcula, nunca se guarda.
+	 */
+	@Query("""
+			SELECT m.lote.idLote, m.tipo, SUM(m.cantidad)
+			FROM Movimiento m
+			WHERE m.producto.idProducto = :idProducto AND m.lote IS NOT NULL
+			GROUP BY m.lote.idLote, m.tipo
+			""")
+	List<Object[]> sumasPorLote(@Param("idProducto") Integer idProducto);
+
 	@Query("""
 			SELECT m
 			FROM Movimiento m

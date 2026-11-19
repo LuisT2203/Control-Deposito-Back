@@ -46,6 +46,19 @@ class SaldoServiceTest {
 	}
 
 	@Test
+	void elSaldoDeCadaLoteSeCalculaPorSeparado_rn02() {
+		when(movimientoRepository.sumasPorLote(1)).thenReturn(List.of(
+				new Object[] { 10, TipoMovimiento.INGRESO, new BigDecimal("20") },
+				new Object[] { 10, TipoMovimiento.ENTREGA, new BigDecimal("6") },
+				new Object[] { 11, TipoMovimiento.INGRESO, new BigDecimal("5") }));
+
+		Map<Integer, BigDecimal> saldos = new SaldoService(movimientoRepository).saldosPorLote(1);
+
+		assertEquals(new BigDecimal("14"), saldos.get(10));
+		assertEquals(new BigDecimal("5"), saldos.get(11));
+	}
+
+	@Test
 	void elSaldoAntesDeUnaFechaEsElCierreDelDiaAnterior_rn12() {
 		LocalDate desde = LocalDate.of(2026, 11, 10);
 		when(movimientoRepository.sumasAntesDe(1, desde)).thenReturn(List.of(

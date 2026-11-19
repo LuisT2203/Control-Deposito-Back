@@ -31,6 +31,9 @@ public class ProductoDTO {
 
 	private boolean controlaVencimiento;
 
+	/** A un área se entrega una unidad por vez de este producto (RN10). */
+	private boolean unaPorArea;
+
 	private boolean activo = true;
 
 	/** Saldo calculado, de solo lectura: nunca se guarda (RN01). */

@@ -102,6 +102,7 @@ public class ProductoService implements IProductoService {
 		producto.setUnidad(dto.getUnidad() == null ? UnidadMedida.UND : dto.getUnidad());
 		producto.setStockMinimo(dto.getStockMinimo() == null ? BigDecimal.ZERO : dto.getStockMinimo());
 		producto.setControlaVencimiento(dto.isControlaVencimiento());
+		producto.setUnaPorArea(dto.isUnaPorArea());
 	}
 
 	private void marcarAuditoria(Producto producto) {
@@ -136,6 +137,7 @@ public class ProductoService implements IProductoService {
 		dto.setUnidad(producto.getUnidad());
 		dto.setStockMinimo(producto.getStockMinimo());
 		dto.setControlaVencimiento(producto.isControlaVencimiento());
+		dto.setUnaPorArea(producto.isUnaPorArea());
 		dto.setActivo(producto.isActivo());
 		dto.setStock(stock == null ? BigDecimal.ZERO : stock);
 		dto.setActualizadoEn(producto.getActualizadoEn());

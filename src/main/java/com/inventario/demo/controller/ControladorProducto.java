@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.inventario.demo.Dto.ProductoDTO;
 import com.inventario.demo.interfacesService.IKardexService;
+import com.inventario.demo.interfacesService.ILoteService;
 import com.inventario.demo.interfacesService.IProductoService;
 import com.inventario.demo.utils.MensajeResponse;
 
@@ -28,10 +29,13 @@ public class ControladorProducto {
 
 	private final IProductoService productoService;
 	private final IKardexService kardexService;
+	private final ILoteService loteService;
 
-	public ControladorProducto(IProductoService productoService, IKardexService kardexService) {
+	public ControladorProducto(IProductoService productoService, IKardexService kardexService,
+			ILoteService loteService) {
 		this.productoService = productoService;
 		this.kardexService = kardexService;
+		this.loteService = loteService;
 	}
 
 	@GetMapping
@@ -53,6 +57,12 @@ public class ControladorProducto {
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
 		return ResponseEntity.ok(MensajeResponse.builder().mensaje("Kárdex del producto")
 				.object(kardexService.kardex(id, desde, hasta)).build());
+	}
+
+	@GetMapping("/{id}/lotes")
+	public ResponseEntity<MensajeResponse> lotes(@PathVariable Integer id) {
+		return ResponseEntity.ok(MensajeResponse.builder().mensaje("Lotes del producto")
+				.object(loteService.lotesConSaldo(id)).build());
 	}
 
 	@PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)

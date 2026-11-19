@@ -46,6 +46,10 @@ public class Producto {
 	@Column(name = "controla_vencimiento", nullable = false)
 	private boolean controlaVencimiento;
 
+	/** Se entrega de a una unidad por área (RN10, D41). */
+	@Column(name = "una_por_area", nullable = false)
+	private boolean unaPorArea;
+
 	@Column(nullable = false)
 	private boolean activo = true;
 

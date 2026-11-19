@@ -66,6 +66,10 @@ public class Movimiento {
 	private BigDecimal costoUnitario;
 
 	@ManyToOne
+	@JoinColumn(name = "id_entrega")
+	private Entrega entrega;
+
+	@ManyToOne
 	@JoinColumn(name = "id_area")
 	private Area area;
 
