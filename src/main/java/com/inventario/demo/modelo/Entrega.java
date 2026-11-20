@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -15,11 +17,16 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 /**
  * Cabecera de una salida del depósito. El destino no está acá: cada movimiento
  * de la entrega lleva su área, así una sola entrega puede repartir seis papeles
  * en seis baños (D42). Quien recibe es una persona del catálogo, no un texto
  * libre (RN03, D43), y esa clave es la que permite ver todas sus entregas.
+ * `tipo` separa los dos circuitos: la de área abre período, la del personal no
+ * (D45, RN37).
  */
 @Entity
 @Table(name = "entrega")
@@ -32,6 +39,11 @@ public class Entrega {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	@Column(name = "id_entrega")
 	private Integer idEntrega;
+
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Column(nullable = false, length = 10)
+	private TipoEntrega tipo;
 
 	@Column(nullable = false)
 	private LocalDate fecha;

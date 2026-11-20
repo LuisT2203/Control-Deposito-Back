@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.inventario.demo.modelo.Movimiento;
+import com.inventario.demo.modelo.TipoEntrega;
 import com.inventario.demo.modelo.TipoMovimiento;
 
 public interface MovimientoRepository extends JpaRepository<Movimiento, Integer> {
@@ -105,6 +106,7 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, Integer>
 			FROM Movimiento m
 			WHERE m.entrega IS NOT NULL
 			  AND m.fecha BETWEEN :desde AND :hasta
+			  AND (:tipo IS NULL OR m.entrega.tipo = :tipo)
 			  AND (:idPersona IS NULL OR m.entrega.persona.idPersona = :idPersona)
 			  AND (:idArea IS NULL OR m.area.idArea = :idArea)
 			  AND (:idProducto IS NULL OR m.producto.idProducto = :idProducto)
@@ -112,7 +114,7 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, Integer>
 			ORDER BY m.producto.nombre
 			""")
 	List<Object[]> totalesDeEntregas(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta,
-			@Param("idPersona") Integer idPersona, @Param("idArea") Integer idArea,
+			@Param("tipo") TipoEntrega tipo, @Param("idPersona") Integer idPersona, @Param("idArea") Integer idArea,
 			@Param("idProducto") Integer idProducto);
 
 	/**

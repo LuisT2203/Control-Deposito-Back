@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.inventario.demo.modelo.TipoEntrega;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -24,6 +26,9 @@ public class EntregaDTO {
 	private Integer idEntrega;
 	private LocalDate fecha;
 	private String usuario;
+
+	@NotNull(message = "Elegí si la entrega es de área o al personal")
+	private TipoEntrega tipo;
 
 	@NotNull(message = "Elegí quién recibe la entrega")
 	private Integer idPersona;

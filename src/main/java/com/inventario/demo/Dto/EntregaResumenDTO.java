@@ -2,6 +2,8 @@ package com.inventario.demo.Dto;
 
 import java.time.LocalDate;
 
+import com.inventario.demo.modelo.TipoEntrega;
+
 import lombok.Getter;
 import lombok.Setter;
 
@@ -15,6 +17,7 @@ import lombok.Setter;
 public class EntregaResumenDTO {
 
 	private Integer idEntrega;
+	private TipoEntrega tipo;
 	private LocalDate fecha;
 	private Integer idPersona;
 	private String receptor;

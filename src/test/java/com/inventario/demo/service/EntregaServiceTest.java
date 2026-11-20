@@ -48,6 +48,7 @@ import com.inventario.demo.modelo.Movimiento;
 import com.inventario.demo.modelo.PeriodoArea;
 import com.inventario.demo.modelo.Persona;
 import com.inventario.demo.modelo.Producto;
+import com.inventario.demo.modelo.TipoEntrega;
 import com.inventario.demo.modelo.TipoMovimiento;
 import com.inventario.demo.modelo.UnidadMedida;
 import com.inventario.demo.modelo.Usuario;
@@ -153,13 +154,14 @@ class EntregaServiceTest {
 	}
 
 	@Test
-	void laLineaSinAreaNoAbrePeriodo_rn04() {
-		Producto jabon = producto(3, "Jabón líquido", true, true);
-		when(productoRepository.findById(3)).thenReturn(Optional.of(jabon));
-		when(loteService.disponibles(jabon)).thenReturn(List.of(disponible(lote(11, jabon, "800", null), "9")));
+	void laLineaAlPersonalNoAbrePeriodo_rn04() {
+		Producto detergente = producto(4, "Detergente", true, false);
+		when(productoRepository.findById(4)).thenReturn(Optional.of(detergente));
+		when(loteService.disponibles(detergente))
+				.thenReturn(List.of(disponible(lote(12, detergente, "2500", null), "9")));
 		prepararGuardado();
 
-		service.registrar(entrega(linea(3, null, null, "1")));
+		service.registrar(personal(linea(4, null, null, "1")));
 
 		ArgumentCaptor<Movimiento> captor = ArgumentCaptor.forClass(Movimiento.class);
 		verify(movimientoRepository).save(captor.capture());
@@ -233,13 +235,14 @@ class EntregaServiceTest {
 	}
 
 	@Test
-	void laCantidadMayorAUnoSePermiteSinArea() {
-		Producto jabon = producto(3, "Jabón líquido", true, true);
-		when(productoRepository.findById(3)).thenReturn(Optional.of(jabon));
-		when(loteService.disponibles(jabon)).thenReturn(List.of(disponible(lote(11, jabon, "800", null), "9")));
+	void laCantidadMayorAUnoSePermiteAlPersonal() {
+		Producto detergente = producto(4, "Detergente", true, false);
+		when(productoRepository.findById(4)).thenReturn(Optional.of(detergente));
+		when(loteService.disponibles(detergente))
+				.thenReturn(List.of(disponible(lote(12, detergente, "2500", null), "9")));
 		prepararGuardado();
 
-		service.registrar(entrega(linea(3, null, null, "3")));
+		service.registrar(personal(linea(4, null, null, "3")));
 
 		ArgumentCaptor<Movimiento> captor = ArgumentCaptor.forClass(Movimiento.class);
 		verify(movimientoRepository).save(captor.capture());
@@ -254,7 +257,7 @@ class EntregaServiceTest {
 				.thenReturn(List.of(disponible(lote(12, detergente, "2500", null), "5")));
 
 		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
-				() -> service.registrar(entrega(linea(4, null, null, "10"))));
+				() -> service.registrar(personal(linea(4, null, null, "10"))));
 
 		assertEquals(HttpStatus.CONFLICT, error.getStatus());
 		verify(entregaRepository, never()).save(any(Entrega.class));
@@ -280,30 +283,30 @@ class EntregaServiceTest {
 
 	@Test
 	void elCostoDeSalidaEsElDelLote_rn13() {
-		Producto papel = producto(1, "Papel higiénico", true, true);
-		when(productoRepository.findById(1)).thenReturn(Optional.of(papel));
-		when(loteService.disponibles(papel))
-				.thenReturn(List.of(disponible(lote(10, papel, "150", null), "40")));
+		Producto detergente = producto(4, "Detergente", true, false);
+		when(productoRepository.findById(4)).thenReturn(Optional.of(detergente));
+		when(loteService.disponibles(detergente))
+				.thenReturn(List.of(disponible(lote(12, detergente, "2500", null), "40")));
 		prepararGuardado();
 
-		service.registrar(entrega(linea(1, null, null, "1")));
+		service.registrar(personal(linea(4, null, null, "1")));
 
 		ArgumentCaptor<Movimiento> captor = ArgumentCaptor.forClass(Movimiento.class);
 		verify(movimientoRepository).save(captor.capture());
-		assertEquals(new BigDecimal("150"), captor.getValue().getCostoUnitario());
+		assertEquals(new BigDecimal("2500"), captor.getValue().getCostoUnitario());
 	}
 
 	@Test
 	void sugiereElLoteQueVencePrimero_rn23() {
-		Producto jabon = producto(3, "Jabón líquido", true, true);
-		when(productoRepository.findById(3)).thenReturn(Optional.of(jabon));
-		Lote viejo = lote(11, jabon, "800", LocalDate.now().plusMonths(1));
-		Lote nuevo = lote(12, jabon, "850", LocalDate.now().plusMonths(6));
-		when(loteService.disponibles(jabon))
+		Producto detergente = producto(4, "Detergente", true, false);
+		when(productoRepository.findById(4)).thenReturn(Optional.of(detergente));
+		Lote viejo = lote(11, detergente, "2500", LocalDate.now().plusMonths(1));
+		Lote nuevo = lote(12, detergente, "2600", LocalDate.now().plusMonths(6));
+		when(loteService.disponibles(detergente))
 				.thenReturn(List.of(disponible(viejo, "4"), disponible(nuevo, "4")));
 		prepararGuardado();
 
-		service.registrar(entrega(linea(3, null, null, "1")));
+		service.registrar(personal(linea(4, null, null, "1")));
 
 		ArgumentCaptor<Movimiento> captor = ArgumentCaptor.forClass(Movimiento.class);
 		verify(movimientoRepository).save(captor.capture());
@@ -312,15 +315,15 @@ class EntregaServiceTest {
 
 	@Test
 	void saltaElLoteQueNoAlcanzaYSigueConElSiguiente() {
-		Producto jabon = producto(3, "Jabón líquido", true, true);
-		when(productoRepository.findById(3)).thenReturn(Optional.of(jabon));
-		Lote casiAgotado = lote(11, jabon, "800", LocalDate.now().plusMonths(1));
-		Lote completo = lote(12, jabon, "850", LocalDate.now().plusMonths(6));
-		when(loteService.disponibles(jabon))
+		Producto detergente = producto(4, "Detergente", true, false);
+		when(productoRepository.findById(4)).thenReturn(Optional.of(detergente));
+		Lote casiAgotado = lote(11, detergente, "2500", LocalDate.now().plusMonths(1));
+		Lote completo = lote(12, detergente, "2600", LocalDate.now().plusMonths(6));
+		when(loteService.disponibles(detergente))
 				.thenReturn(List.of(disponible(casiAgotado, "0.5"), disponible(completo, "4")));
 		prepararGuardado();
 
-		service.registrar(entrega(linea(3, null, null, "1")));
+		service.registrar(personal(linea(4, null, null, "1")));
 
 		ArgumentCaptor<Movimiento> captor = ArgumentCaptor.forClass(Movimiento.class);
 		verify(movimientoRepository).save(captor.capture());
@@ -329,12 +332,13 @@ class EntregaServiceTest {
 
 	@Test
 	void guardaQuienEntrego_rn24() {
-		Producto papel = producto(1, "Papel higiénico", true, true);
-		when(productoRepository.findById(1)).thenReturn(Optional.of(papel));
-		when(loteService.disponibles(papel)).thenReturn(List.of(disponible(lote(10, papel, "150", null), "40")));
+		Producto detergente = producto(4, "Detergente", true, false);
+		when(productoRepository.findById(4)).thenReturn(Optional.of(detergente));
+		when(loteService.disponibles(detergente))
+				.thenReturn(List.of(disponible(lote(12, detergente, "2500", null), "40")));
 		prepararGuardado();
 
-		EntregaDTO respuesta = service.registrar(entrega(linea(1, null, null, "1")));
+		EntregaDTO respuesta = service.registrar(personal(linea(4, null, null, "1")));
 
 		assertEquals("mary", respuesta.getUsuario());
 		assertEquals("Consuelo", respuesta.getReceptor());
@@ -343,18 +347,19 @@ class EntregaServiceTest {
 		assertEquals("mary", captor.getValue().getUsuario().getUsuario());
 		assertEquals("Consuelo", captor.getValue().getPersona().getNombre());
 		assertEquals(LocalDate.now(), captor.getValue().getFecha());
+		assertEquals(TipoEntrega.PERSONAL, captor.getValue().getTipo());
 	}
 
 	@Test
 	void rechazaLoteDeOtroProducto() {
-		Producto papel = producto(1, "Papel higiénico", true, true);
+		Producto detergente = producto(4, "Detergente", true, false);
 		Producto toalla = producto(2, "Papel toalla", true, true);
-		when(productoRepository.findById(1)).thenReturn(Optional.of(papel));
-		when(loteService.disponibles(papel)).thenReturn(List.of());
+		when(productoRepository.findById(4)).thenReturn(Optional.of(detergente));
+		when(loteService.disponibles(detergente)).thenReturn(List.of());
 		when(loteRepository.findById(99)).thenReturn(Optional.of(lote(99, toalla, "300", null)));
 
 		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
-				() -> service.registrar(entrega(linea(1, 99, null, "1"))));
+				() -> service.registrar(personal(linea(4, 99, null, "1"))));
 
 		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
 		assertTrue(error.getMessage().contains("no es de"));
@@ -362,13 +367,13 @@ class EntregaServiceTest {
 
 	@Test
 	void rechazaUnLoteVencido() {
-		Producto jabon = producto(3, "Jabón líquido", true, true);
-		when(productoRepository.findById(3)).thenReturn(Optional.of(jabon));
-		Lote vencido = lote(11, jabon, "800", LocalDate.now().minusDays(1));
-		when(loteService.disponibles(jabon)).thenReturn(List.of(disponible(vencido, "4")));
+		Producto detergente = producto(4, "Detergente", true, false);
+		when(productoRepository.findById(4)).thenReturn(Optional.of(detergente));
+		Lote vencido = lote(11, detergente, "2500", LocalDate.now().minusDays(1));
+		when(loteService.disponibles(detergente)).thenReturn(List.of(disponible(vencido, "4")));
 
 		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
-				() -> service.registrar(entrega(linea(3, null, null, "1"))));
+				() -> service.registrar(personal(linea(4, null, null, "1"))));
 
 		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
 		assertTrue(error.getMessage().contains("vencido"));
@@ -391,13 +396,14 @@ class EntregaServiceTest {
 
 	@Test
 	void lasEntregasSeFiltranPorPersonaYFecha_rf21() {
-		when(entregaRepository.buscar(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), 1, null, null))
+		when(entregaRepository.buscar(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), TipoEntrega.AREA, 1,
+				null, null))
 				.thenReturn(List.of(entregaGuardada(5, LocalDate.of(2026, 11, 18), persona(1, "Consuelo", true))));
 		when(movimientoRepository.resumenDeEntregas(List.of(5)))
 				.thenReturn(List.<Object[]>of(new Object[] { 5, 12L, 6L, 0L }));
 
 		List<EntregaResumenDTO> historial = service.listar(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30),
-				1, null, null);
+				TipoEntrega.AREA, 1, null, null);
 
 		assertEquals(1, historial.size());
 		assertEquals("Consuelo", historial.get(0).getReceptor());
@@ -408,54 +414,68 @@ class EntregaServiceTest {
 
 	@Test
 	void elFiltroPorAreaEncuentraLaEntregaConVariosDestinos_rf21() {
-		when(entregaRepository.buscar(any(), any(), any(), eq(1), any()))
+		when(entregaRepository.buscar(any(), any(), any(), any(), eq(1), any()))
 				.thenReturn(List.of(entregaGuardada(9, LocalDate.now(), persona(1, "Consuelo", true))));
 		when(movimientoRepository.resumenDeEntregas(List.of(9)))
 				.thenReturn(List.<Object[]>of(new Object[] { 9, 3L, 2L, 1L }));
 
-		List<EntregaResumenDTO> historial = service.listar(null, null, null, 1, null);
+		List<EntregaResumenDTO> historial = service.listar(null, null, null, null, 1, null);
 
 		assertEquals(1, historial.size());
 		assertEquals(3, historial.get(0).getCantidadDestinos());
-		verify(entregaRepository).buscar(LocalDate.now().withDayOfMonth(1), LocalDate.now(), null, 1, null);
+		verify(entregaRepository).buscar(LocalDate.now().withDayOfMonth(1), LocalDate.now(), null, null, 1, null);
 	}
 
 	@Test
 	void sinRangoTomaElMesEnCurso_rf21() {
-		when(entregaRepository.buscar(any(), any(), any(), any(), any())).thenReturn(List.of());
+		when(entregaRepository.buscar(any(), any(), any(), any(), any(), any())).thenReturn(List.of());
 
-		service.listar(null, null, null, null, null);
+		service.listar(null, null, null, null, null, null);
 
 		ArgumentCaptor<LocalDate> desde = ArgumentCaptor.forClass(LocalDate.class);
 		ArgumentCaptor<LocalDate> hasta = ArgumentCaptor.forClass(LocalDate.class);
-		verify(entregaRepository).buscar(desde.capture(), hasta.capture(), any(), any(), any());
+		verify(entregaRepository).buscar(desde.capture(), hasta.capture(), any(), any(), any(), any());
 		assertEquals(LocalDate.now().withDayOfMonth(1), desde.getValue());
 		assertEquals(LocalDate.now(), hasta.getValue());
 	}
 
 	@Test
+	void elFiltroPorTipoSeparaLosDosCircuitos_rf22() {
+		when(entregaRepository.buscar(any(), any(), eq(TipoEntrega.PERSONAL), any(), any(), any()))
+				.thenReturn(List.of(entregaGuardada(12, LocalDate.now(), persona(1, "Consuelo", true))));
+		when(movimientoRepository.resumenDeEntregas(List.of(12)))
+				.thenReturn(List.<Object[]>of(new Object[] { 12, 2L, 0L, 2L }));
+
+		List<EntregaResumenDTO> historial = service.listar(null, null, TipoEntrega.PERSONAL, 1, null, null);
+
+		assertEquals(1, historial.size());
+		assertEquals(1, historial.get(0).getCantidadDestinos());
+		verify(entregaRepository).buscar(any(), any(), eq(TipoEntrega.PERSONAL), eq(1), any(), any());
+	}
+
+	@Test
 	void losTotalesSeAgrupanPorProducto_rf21() {
-		when(movimientoRepository.totalesDeEntregas(any(), any(), eq(1), any(), any()))
+		when(movimientoRepository.totalesDeEntregas(any(), any(), any(), eq(1), any(), any()))
 				.thenReturn(List.<Object[]>of(new Object[] { 1, "Papel higiénico", UnidadMedida.UND,
 						new BigDecimal("24"), new BigDecimal("3600") }));
 
-		List<TotalEntregaDTO> totales = service.totales(null, null, 1, null, null);
+		List<TotalEntregaDTO> totales = service.totales(null, null, null, 1, null, null);
 
 		assertEquals(1, totales.size());
 		assertEquals("Papel higiénico", totales.get(0).getProducto());
 		assertEquals(new BigDecimal("24"), totales.get(0).getCantidad());
 		assertEquals(new BigDecimal("3600"), totales.get(0).getCosto());
-		verify(movimientoRepository).totalesDeEntregas(LocalDate.now().withDayOfMonth(1), LocalDate.now(), 1,
+		verify(movimientoRepository).totalesDeEntregas(LocalDate.now().withDayOfMonth(1), LocalDate.now(), null, 1,
 				null, null);
 	}
 
 	@Test
 	void rangoInvertidoSeRechaza() {
 		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
-				() -> service.listar(LocalDate.of(2026, 11, 30), LocalDate.of(2026, 11, 1), null, null, null));
+				() -> service.listar(LocalDate.of(2026, 11, 30), LocalDate.of(2026, 11, 1), null, null, null, null));
 
 		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
-		verify(entregaRepository, never()).buscar(any(), any(), any(), any(), any());
+		verify(entregaRepository, never()).buscar(any(), any(), any(), any(), any(), any());
 	}
 
 	@Test
@@ -482,6 +502,68 @@ class EntregaServiceTest {
 	}
 
 	@Test
+	void unaEntregaDeAreaSinAreaSeRechaza_d45() {
+		Producto papel = producto(1, "Papel higiénico", true, true);
+		when(productoRepository.findById(1)).thenReturn(Optional.of(papel));
+
+		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
+				() -> service.registrar(entrega(linea(1, null, null, "1"))));
+
+		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+		assertTrue(error.getMessage().contains("necesita el área"));
+		verify(entregaRepository, never()).save(any(Entrega.class));
+	}
+
+	@Test
+	void unaEntregaAlPersonalNoLlevaArea_rn37() {
+		Producto detergente = producto(4, "Detergente", true, false);
+		when(productoRepository.findById(4)).thenReturn(Optional.of(detergente));
+
+		EntregaDTO dto = entrega(linea(4, null, 1, "1"));
+		dto.setTipo(TipoEntrega.PERSONAL);
+
+		ReglaNegocioException error = assertThrows(ReglaNegocioException.class, () -> service.registrar(dto));
+
+		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+		assertTrue(error.getMessage().contains("no lleva área"));
+		verify(entregaRepository, never()).save(any(Entrega.class));
+	}
+
+	@Test
+	void laEntregaAlPersonalNoAbrePeriodo_rn37() {
+		Producto detergente = producto(4, "Detergente", true, false);
+		when(productoRepository.findById(4)).thenReturn(Optional.of(detergente));
+		when(loteService.disponibles(detergente))
+				.thenReturn(List.of(disponible(lote(12, detergente, "2500", null), "10")));
+		prepararGuardado();
+
+		EntregaDTO dto = entrega(linea(4, null, null, "2"));
+		dto.setTipo(TipoEntrega.PERSONAL);
+		service.registrar(dto);
+
+		verify(periodoAreaRepository, never()).save(any(PeriodoArea.class));
+		verify(periodoAreaRepository, never()).saveAndFlush(any(PeriodoArea.class));
+		ArgumentCaptor<Entrega> captor = ArgumentCaptor.forClass(Entrega.class);
+		verify(entregaRepository).save(captor.capture());
+		assertEquals(TipoEntrega.PERSONAL, captor.getValue().getTipo());
+	}
+
+	@Test
+	void laEntregaAlPersonalNoOfreceLosProductosDeArea_rn38() {
+		Producto papel = producto(1, "Papel higiénico", true, true);
+		when(productoRepository.findById(1)).thenReturn(Optional.of(papel));
+
+		EntregaDTO dto = entrega(linea(1, null, null, "2"));
+		dto.setTipo(TipoEntrega.PERSONAL);
+
+		ReglaNegocioException error = assertThrows(ReglaNegocioException.class, () -> service.registrar(dto));
+
+		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+		assertTrue(error.getMessage().contains("por área"));
+		verify(entregaRepository, never()).save(any(Entrega.class));
+	}
+
+	@Test
 	void elDetalleDeUnaEntregaInexistenteDaNoEncontrado() {
 		when(entregaRepository.findById(99)).thenReturn(Optional.empty());
 
@@ -503,8 +585,15 @@ class EntregaServiceTest {
 
 	private EntregaDTO entrega(LineaEntregaDTO... lineas) {
 		EntregaDTO dto = new EntregaDTO();
+		dto.setTipo(TipoEntrega.AREA);
 		dto.setIdPersona(1);
 		dto.setLineas(List.of(lineas));
+		return dto;
+	}
+
+	private EntregaDTO personal(LineaEntregaDTO... lineas) {
+		EntregaDTO dto = entrega(lineas);
+		dto.setTipo(TipoEntrega.PERSONAL);
 		return dto;
 	}
 

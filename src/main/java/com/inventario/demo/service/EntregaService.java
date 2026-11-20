@@ -37,6 +37,7 @@ import com.inventario.demo.modelo.Movimiento;
 import com.inventario.demo.modelo.PeriodoArea;
 import com.inventario.demo.modelo.Persona;
 import com.inventario.demo.modelo.Producto;
+import com.inventario.demo.modelo.TipoEntrega;
 import com.inventario.demo.modelo.TipoMovimiento;
 import com.inventario.demo.modelo.UnidadMedida;
 import com.inventario.demo.modelo.Usuario;
@@ -95,10 +96,12 @@ public class EntregaService implements IEntregaService {
 		}
 
 		Persona persona = personaQueRecibe(dto.getIdPersona());
+		TipoEntrega tipo = tipoValido(dto.getTipo());
 		LocalDate hoy = LocalDate.now();
-		List<LineaResuelta> lineas = resolverLineas(dto.getLineas(), hoy);
+		List<LineaResuelta> lineas = resolverLineas(dto.getLineas(), hoy, tipo);
 
 		Entrega entrega = new Entrega();
+		entrega.setTipo(tipo);
 		entrega.setFecha(hoy);
 		entrega.setPersona(persona);
 		entrega.setUsuario(usuario);
@@ -131,6 +134,7 @@ public class EntregaService implements IEntregaService {
 
 		EntregaDTO respuesta = new EntregaDTO();
 		respuesta.setIdEntrega(guardada.getIdEntrega());
+		respuesta.setTipo(tipo);
 		respuesta.setFecha(guardada.getFecha());
 		respuesta.setUsuario(usuario.getUsuario());
 		respuesta.setIdPersona(persona.getIdPersona());
@@ -143,10 +147,10 @@ public class EntregaService implements IEntregaService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<EntregaResumenDTO> listar(LocalDate desde, LocalDate hasta, Integer idPersona, Integer idArea,
-			Integer idProducto) {
+	public List<EntregaResumenDTO> listar(LocalDate desde, LocalDate hasta, TipoEntrega tipo, Integer idPersona,
+			Integer idArea, Integer idProducto) {
 		Rango rango = rango(desde, hasta);
-		List<Entrega> entregas = entregaRepository.buscar(rango.desde(), rango.hasta(), idPersona, idArea,
+		List<Entrega> entregas = entregaRepository.buscar(rango.desde(), rango.hasta(), tipo, idPersona, idArea,
 				idProducto);
 		if (entregas.isEmpty()) {
 			return List.of();
@@ -160,6 +164,7 @@ public class EntregaService implements IEntregaService {
 			Object[] fila = resumen.get(entrega.getIdEntrega());
 			EntregaResumenDTO dto = new EntregaResumenDTO();
 			dto.setIdEntrega(entrega.getIdEntrega());
+			dto.setTipo(entrega.getTipo());
 			dto.setFecha(entrega.getFecha());
 			dto.setIdPersona(entrega.getPersona().getIdPersona());
 			dto.setReceptor(entrega.getPersona().getNombre());
@@ -178,10 +183,10 @@ public class EntregaService implements IEntregaService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<TotalEntregaDTO> totales(LocalDate desde, LocalDate hasta, Integer idPersona, Integer idArea,
-			Integer idProducto) {
+	public List<TotalEntregaDTO> totales(LocalDate desde, LocalDate hasta, TipoEntrega tipo, Integer idPersona,
+			Integer idArea, Integer idProducto) {
 		Rango rango = rango(desde, hasta);
-		return movimientoRepository.totalesDeEntregas(rango.desde(), rango.hasta(), idPersona, idArea, idProducto)
+		return movimientoRepository.totalesDeEntregas(rango.desde(), rango.hasta(), tipo, idPersona, idArea, idProducto)
 				.stream().map(fila -> {
 					TotalEntregaDTO dto = new TotalEntregaDTO();
 					dto.setIdProducto((Integer) fila[0]);
@@ -211,6 +216,7 @@ public class EntregaService implements IEntregaService {
 				.toList();
 		EntregaDTO dto = new EntregaDTO();
 		dto.setIdEntrega(entrega.getIdEntrega());
+		dto.setTipo(entrega.getTipo());
 		dto.setFecha(entrega.getFecha());
 		dto.setUsuario(entrega.getUsuario().getUsuario());
 		dto.setIdPersona(entrega.getPersona().getIdPersona());
@@ -239,7 +245,7 @@ public class EntregaService implements IEntregaService {
 	}
 
 	/** Valida y resuelve todas las líneas antes de escribir nada. */
-	private List<LineaResuelta> resolverLineas(List<LineaEntregaDTO> pedidas, LocalDate hoy) {
+	private List<LineaResuelta> resolverLineas(List<LineaEntregaDTO> pedidas, LocalDate hoy, TipoEntrega tipo) {
 		List<LineaResuelta> resueltas = new ArrayList<>();
 		Map<Integer, BigDecimal> pedidoPorLote = new HashMap<>();
 		Set<String> destinos = new HashSet<>();
@@ -249,7 +255,16 @@ public class EntregaService implements IEntregaService {
 			}
 			Producto producto = productoValido(pedida.getIdProducto());
 			BigDecimal cantidad = mayorQueCero(pedida.getCantidad(), "La cantidad");
-			Area area = areaOpcional(pedida.getIdArea());
+			Area area = tipo == TipoEntrega.PERSONAL ? sinArea(pedida.getIdArea())
+					: areaOpcional(pedida.getIdArea());
+			if (tipo == TipoEntrega.AREA && area == null) {
+				throw new ReglaNegocioException("Una entrega de área necesita el área en cada línea",
+						HttpStatus.BAD_REQUEST);
+			}
+			if (tipo == TipoEntrega.PERSONAL && producto.isUnaPorArea()) {
+				throw new ReglaNegocioException(
+						producto.getNombre() + " se entrega por área, no al personal", HttpStatus.BAD_REQUEST);
+			}
 			if (area != null) {
 				verificarDestino(area, producto, cantidad, destinos);
 			}
@@ -259,6 +274,23 @@ public class EntregaService implements IEntregaService {
 					textoOpcional(pedida.getObservacion())));
 		}
 		return resueltas;
+	}
+
+	/** Una entrega al personal no admite destino en ninguna línea (D45, RN37). */
+	private Area sinArea(Integer idArea) {
+		if (idArea != null) {
+			throw new ReglaNegocioException("Una entrega al personal no lleva área de destino",
+					HttpStatus.BAD_REQUEST);
+		}
+		return null;
+	}
+
+	private TipoEntrega tipoValido(TipoEntrega tipo) {
+		if (tipo == null) {
+			throw new ReglaNegocioException("Elegí si la entrega es de área o al personal",
+					HttpStatus.BAD_REQUEST);
+		}
+		return tipo;
 	}
 
 	private void verificarDestino(Area area, Producto producto, BigDecimal cantidad, Set<String> destinos) {

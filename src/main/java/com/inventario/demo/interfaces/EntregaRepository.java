@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.inventario.demo.modelo.Entrega;
+import com.inventario.demo.modelo.TipoEntrega;
 
 public interface EntregaRepository extends JpaRepository<Entrega, Integer> {
 
@@ -24,6 +25,7 @@ public interface EntregaRepository extends JpaRepository<Entrega, Integer> {
 			JOIN FETCH e.persona
 			JOIN FETCH e.usuario
 			WHERE e.fecha BETWEEN :desde AND :hasta
+			  AND (:tipo IS NULL OR e.tipo = :tipo)
 			  AND (:idPersona IS NULL OR e.persona.idPersona = :idPersona)
 			  AND (:idArea IS NULL OR EXISTS (
 			      SELECT 1 FROM Movimiento m WHERE m.entrega = e AND m.area.idArea = :idArea))
@@ -32,6 +34,6 @@ public interface EntregaRepository extends JpaRepository<Entrega, Integer> {
 			ORDER BY e.fecha DESC, e.idEntrega DESC
 			""")
 	List<Entrega> buscar(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta,
-			@Param("idPersona") Integer idPersona, @Param("idArea") Integer idArea,
+			@Param("tipo") TipoEntrega tipo, @Param("idPersona") Integer idPersona, @Param("idArea") Integer idArea,
 			@Param("idProducto") Integer idProducto);
 }

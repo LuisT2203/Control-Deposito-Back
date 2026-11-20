@@ -94,11 +94,13 @@ CREATE TABLE lote (
 
 CREATE TABLE entrega (
   id_entrega  INT AUTO_INCREMENT PRIMARY KEY,
+  tipo        VARCHAR(10) NOT NULL,
   fecha       DATE NOT NULL,
   id_persona  INT NOT NULL,
   id_usuario  INT NOT NULL,
   observacion VARCHAR(255) NULL,
   creado_en   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT ck_entrega_tipo CHECK (tipo IN ('AREA', 'PERSONAL')),
   CONSTRAINT fk_entrega_persona FOREIGN KEY (id_persona) REFERENCES persona (id_persona),
   CONSTRAINT fk_entrega_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id_usu),
   INDEX ix_entrega_fecha (fecha),

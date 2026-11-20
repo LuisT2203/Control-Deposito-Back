@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.inventario.demo.Dto.EntregaDTO;
 import com.inventario.demo.interfacesService.IEntregaService;
+import com.inventario.demo.modelo.TipoEntrega;
 import com.inventario.demo.utils.MensajeResponse;
 
 import jakarta.validation.Valid;
@@ -38,11 +39,12 @@ public class ControladorEntrega {
 	public ResponseEntity<MensajeResponse> listar(
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+			@RequestParam(required = false) TipoEntrega tipo,
 			@RequestParam(required = false) Integer idPersona,
 			@RequestParam(required = false) Integer idArea,
 			@RequestParam(required = false) Integer idProducto) {
 		return ResponseEntity.ok(MensajeResponse.builder().mensaje("Entregas encontradas")
-				.object(entregaService.listar(desde, hasta, idPersona, idArea, idProducto)).build());
+				.object(entregaService.listar(desde, hasta, tipo, idPersona, idArea, idProducto)).build());
 	}
 
 	/** Totales por producto con el mismo filtro, para no abrir entrega por entrega. */
@@ -50,11 +52,12 @@ public class ControladorEntrega {
 	public ResponseEntity<MensajeResponse> totales(
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+			@RequestParam(required = false) TipoEntrega tipo,
 			@RequestParam(required = false) Integer idPersona,
 			@RequestParam(required = false) Integer idArea,
 			@RequestParam(required = false) Integer idProducto) {
 		return ResponseEntity.ok(MensajeResponse.builder().mensaje("Totales de entregas")
-				.object(entregaService.totales(desde, hasta, idPersona, idArea, idProducto)).build());
+				.object(entregaService.totales(desde, hasta, tipo, idPersona, idArea, idProducto)).build());
 	}
 
 	@GetMapping("/{id}")
