@@ -33,6 +33,10 @@ public class Usuario {
 	@Column(nullable = false)
 	private boolean estado = true;
 
+	/** Obliga a elegir una clave nueva en el primer ingreso (RNF04). */
+	@Column(name = "debe_cambiar_clave", nullable = false)
+	private boolean debeCambiarClave = true;
+
 	@ManyToOne(optional = false)
 	@JoinColumn(name = "id_rol", nullable = false)
 	private Rol rol;

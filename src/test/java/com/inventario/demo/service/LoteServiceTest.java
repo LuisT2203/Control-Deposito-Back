@@ -69,6 +69,21 @@ class LoteServiceTest {
 				() -> new LoteService(loteRepository, productoRepository, saldoService).lotesConSaldo(99));
 	}
 
+	@Test
+	void elAjustePuedeVerTambienLosLotesAgotados() {
+		Producto jabon = producto(3, "Jabón líquido");
+		Lote agotado = lote(3, jabon, null);
+		when(productoRepository.findById(3)).thenReturn(Optional.of(jabon));
+		when(loteRepository.findByProductoIdProductoOrderByFechaVencimientoAscIdLoteAsc(3))
+				.thenReturn(List.of(agotado));
+		when(saldoService.saldosPorLote(3)).thenReturn(Map.of(3, BigDecimal.ZERO));
+
+		var service = new LoteService(loteRepository, productoRepository, saldoService);
+
+		assertTrue(service.lotesConSaldo(3).isEmpty());
+		assertEquals(1, service.lotesConSaldo(3, true).size());
+	}
+
 	private Producto producto(int id, String nombre) {
 		Producto producto = new Producto();
 		producto.setIdProducto(id);

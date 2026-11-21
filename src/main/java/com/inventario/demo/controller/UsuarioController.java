@@ -7,6 +7,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.inventario.demo.Dto.AuthResponseDto;
 import com.inventario.demo.Dto.CambiarClaveDTO;
+import com.inventario.demo.Dto.CambiarClavePropiaDTO;
 import com.inventario.demo.Dto.CambiarEstadoDTO;
 import com.inventario.demo.Dto.CrearUsuarioDTO;
 import com.inventario.demo.Dto.LoginDTO;
@@ -103,6 +105,7 @@ public class UsuarioController {
 		respuesta.setRefreshToken(jwtUtilService.generateRefreshToken(userDetails, tipo));
 		respuesta.setTipo(tipo);
 		respuesta.setUsuario(username);
+		respuesta.setDebeCambiarClave(usuario.isDebeCambiarClave());
 		return respuesta;
 	}
 
@@ -124,5 +127,12 @@ public class UsuarioController {
 	@PutMapping("/clave/{id}")
 	public ResponseEntity<?> clave(@PathVariable Integer id, @Valid @RequestBody CambiarClaveDTO dto) {
 		return ResponseEntity.ok(usuarioService.cambiarClave(id, dto));
+	}
+
+	/** El usuario logueado cambia su propia clave (RNF04). */
+	@PutMapping("/mi-clave")
+	public ResponseEntity<?> miClave(@Valid @RequestBody CambiarClavePropiaDTO dto) {
+		String nombre = SecurityContextHolder.getContext().getAuthentication().getName();
+		return ResponseEntity.ok(usuarioService.cambiarClavePropia(nombre, dto));
 	}
 }

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.inventario.demo.Dto.CambiarClaveDTO;
+import com.inventario.demo.Dto.CambiarClavePropiaDTO;
 import com.inventario.demo.Dto.CrearUsuarioDTO;
 import com.inventario.demo.Dto.UsuarioDTO;
 import com.inventario.demo.interfaces.RolRepository;
@@ -64,6 +65,7 @@ public class UsuarioService implements IUsuarioService {
 		usuario.setUsuario(nombre);
 		usuario.setClave(passwordEncoder.encode(claveValida(dto.getClave())));
 		usuario.setEstado(true);
+		usuario.setDebeCambiarClave(true);
 		usuario.setRol(admin);
 		return aDto(usuarioRepository.save(usuario));
 	}
@@ -86,6 +88,29 @@ public class UsuarioService implements IUsuarioService {
 		exigirAdmin();
 		Usuario usuario = buscar(id);
 		usuario.setClave(passwordEncoder.encode(claveValida(dto == null ? null : dto.getClave())));
+		// La administradora fijó una clave temporal: se cambia al entrar (RNF04).
+		usuario.setDebeCambiarClave(true);
+		return aDto(usuarioRepository.save(usuario));
+	}
+
+	@Override
+	@Transactional
+	public UsuarioDTO cambiarClavePropia(String nombreUsuario, CambiarClavePropiaDTO dto) {
+		if (dto == null) {
+			throw new ReglaNegocioException("El cambio de clave es obligatorio", HttpStatus.BAD_REQUEST);
+		}
+		String nueva = claveValida(dto.getClaveNueva());
+		Usuario usuario = usuarioRepository.findByUsuario(nombreUsuario)
+				.orElseThrow(() -> new ModeloNotFoundException("Usuario no encontrado"));
+		if (!passwordEncoder.matches(dto.getClaveActual(), usuario.getClave())) {
+			throw new ReglaNegocioException("La clave actual no es correcta", HttpStatus.BAD_REQUEST);
+		}
+		if (passwordEncoder.matches(nueva, usuario.getClave())) {
+			throw new ReglaNegocioException("La clave nueva debe ser distinta de la actual",
+					HttpStatus.BAD_REQUEST);
+		}
+		usuario.setClave(passwordEncoder.encode(nueva));
+		usuario.setDebeCambiarClave(false);
 		return aDto(usuarioRepository.save(usuario));
 	}
 
@@ -136,6 +161,7 @@ public class UsuarioService implements IUsuarioService {
 		dto.setId(usuario.getId());
 		dto.setUsuario(usuario.getUsuario());
 		dto.setEstado(usuario.isEstado());
+		dto.setDebeCambiarClave(usuario.isDebeCambiarClave());
 		dto.setRol(usuario.getRol() == null ? null : usuario.getRol().getNombreRol());
 		return dto;
 	}

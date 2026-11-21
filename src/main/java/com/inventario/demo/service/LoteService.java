@@ -45,10 +45,21 @@ public class LoteService implements ILoteService {
 	@Override
 	@Transactional(readOnly = true)
 	public List<LoteDisponibleDTO> lotesConSaldo(Integer idProducto) {
+		return lotesConSaldo(idProducto, false);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<LoteDisponibleDTO> lotesConSaldo(Integer idProducto, boolean incluirSinSaldo) {
 		Producto producto = productoRepository.findById(idProducto)
 				.orElseThrow(() -> new ModeloNotFoundException("Producto no encontrado"));
 		LocalDate hoy = LocalDate.now();
-		return disponibles(producto).stream()
+		Map<Integer, BigDecimal> saldos = saldoService.saldosPorLote(idProducto);
+		return loteRepository.findByProductoIdProductoOrderByFechaVencimientoAscIdLoteAsc(idProducto)
+				.stream()
+				.map(lote -> new LoteConSaldo(lote, saldos.getOrDefault(lote.getIdLote(), BigDecimal.ZERO)))
+				.filter(candidato -> incluirSinSaldo || candidato.saldo().compareTo(BigDecimal.ZERO) > 0)
+				.sorted(POR_VENCIMIENTO)
 				.map(candidato -> aDto(candidato, producto, hoy))
 				.toList();
 	}

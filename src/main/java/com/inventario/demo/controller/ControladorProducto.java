@@ -60,9 +60,10 @@ public class ControladorProducto {
 	}
 
 	@GetMapping("/{id}/lotes")
-	public ResponseEntity<MensajeResponse> lotes(@PathVariable Integer id) {
+	public ResponseEntity<MensajeResponse> lotes(@PathVariable Integer id,
+			@RequestParam(defaultValue = "false") boolean incluirSinSaldo) {
 		return ResponseEntity.ok(MensajeResponse.builder().mensaje("Lotes del producto")
-				.object(loteService.lotesConSaldo(id)).build());
+				.object(loteService.lotesConSaldo(id, incluirSinSaldo)).build());
 	}
 
 	@PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)

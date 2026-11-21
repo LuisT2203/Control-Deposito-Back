@@ -1,6 +1,7 @@
 package com.inventario.demo.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -24,6 +25,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.inventario.demo.Dto.CambiarClaveDTO;
+import com.inventario.demo.Dto.CambiarClavePropiaDTO;
 import com.inventario.demo.Dto.CrearUsuarioDTO;
 import com.inventario.demo.Dto.UsuarioDTO;
 import com.inventario.demo.interfaces.RolRepository;
@@ -73,6 +75,7 @@ class UsuarioServiceTest {
 		ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
 		verify(usuarioRepository).save(captor.capture());
 		assertEquals("HASH", captor.getValue().getClave());
+		assertTrue(captor.getValue().isDebeCambiarClave());
 	}
 
 	@Test
@@ -142,6 +145,43 @@ class UsuarioServiceTest {
 		ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
 		verify(usuarioRepository).save(captor.capture());
 		assertEquals("HASH2", captor.getValue().getClave());
+		assertTrue(captor.getValue().isDebeCambiarClave());
+	}
+
+	@Test
+	void elCambioDeClaveEsObligatorioAlPrimerIngreso_rnf04() {
+		Usuario maria = usuario(2, "maria", true);
+		maria.setDebeCambiarClave(true);
+		when(usuarioRepository.findByUsuario("maria")).thenReturn(Optional.of(maria));
+		when(passwordEncoder.matches("Deposito2026", "HASH")).thenReturn(true);
+		when(passwordEncoder.matches("clave-nueva-22", "HASH")).thenReturn(false);
+		when(passwordEncoder.encode("clave-nueva-22")).thenReturn("HASH2");
+		when(usuarioRepository.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
+
+		CambiarClavePropiaDTO dto = new CambiarClavePropiaDTO();
+		dto.setClaveActual("Deposito2026");
+		dto.setClaveNueva("clave-nueva-22");
+		UsuarioDTO actualizada = service.cambiarClavePropia("maria", dto);
+
+		assertFalse(actualizada.isDebeCambiarClave());
+		ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
+		verify(usuarioRepository).save(captor.capture());
+		assertEquals("HASH2", captor.getValue().getClave());
+		assertFalse(captor.getValue().isDebeCambiarClave());
+	}
+
+	@Test
+	void claveActualIncorrectaNoCambiaNada() {
+		when(usuarioRepository.findByUsuario("maria")).thenReturn(Optional.of(usuario(2, "maria", true)));
+		when(passwordEncoder.matches("no-es", "HASH")).thenReturn(false);
+
+		CambiarClavePropiaDTO dto = new CambiarClavePropiaDTO();
+		dto.setClaveActual("no-es");
+		dto.setClaveNueva("clave-nueva-22");
+
+		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
+				() -> service.cambiarClavePropia("maria", dto));
+		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
 	}
 
 	private void comoAdmin(String nombre) {
