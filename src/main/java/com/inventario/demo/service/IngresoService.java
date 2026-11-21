@@ -24,6 +24,7 @@ import com.inventario.demo.modelo.Movimiento;
 import com.inventario.demo.modelo.Producto;
 import com.inventario.demo.modelo.TipoMovimiento;
 import com.inventario.demo.modelo.Usuario;
+import com.inventario.demo.utils.ModeloNotFoundException;
 import com.inventario.demo.utils.ReglaNegocioException;
 
 /**
@@ -102,6 +103,24 @@ public class IngresoService implements IIngresoService {
 		respuesta.setCreadoEn(guardado.getCreadoEn());
 		respuesta.setLotes(lotes);
 		return respuesta;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public IngresoDTO detalle(Integer id) {
+		Ingreso ingreso = ingresoRepository.findById(id)
+				.orElseThrow(() -> new ModeloNotFoundException("Ingreso no encontrado"));
+		List<LoteDTO> lotes = loteRepository.findByIngresoIdIngresoOrderByIdLoteAsc(id).stream()
+				.map(lote -> aLoteDto(lote, lote.getProducto(), lote.getCantidadInicial()))
+				.toList();
+		IngresoDTO dto = new IngresoDTO();
+		dto.setIdIngreso(ingreso.getIdIngreso());
+		dto.setFecha(ingreso.getFecha());
+		dto.setUsuario(ingreso.getUsuario().getUsuario());
+		dto.setObservacion(ingreso.getObservacion());
+		dto.setCreadoEn(ingreso.getCreadoEn());
+		dto.setLotes(lotes);
+		return dto;
 	}
 
 	/** Valida y resuelve una línea antes de escribir nada. */

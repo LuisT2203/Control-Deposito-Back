@@ -15,6 +15,7 @@ import com.inventario.demo.interfaces.ProductoRepository;
 import com.inventario.demo.interfacesService.IKardexService;
 import com.inventario.demo.modelo.Area;
 import com.inventario.demo.modelo.Movimiento;
+import com.inventario.demo.modelo.TipoMovimiento;
 import com.inventario.demo.utils.ModeloNotFoundException;
 import com.inventario.demo.utils.ReglaNegocioException;
 
@@ -73,6 +74,11 @@ public class KardexService implements IKardexService {
 			Area area = movimiento.getArea();
 			dto.setIdArea(area == null ? null : area.getIdArea());
 			dto.setArea(area == null ? null : area.getNombre());
+			dto.setIdEntrega(movimiento.getEntrega() == null ? null : movimiento.getEntrega().getIdEntrega());
+			dto.setIdIngreso(movimiento.getTipo() == TipoMovimiento.INGRESO && movimiento.getLote() != null
+					&& movimiento.getLote().getIngreso() != null
+							? movimiento.getLote().getIngreso().getIdIngreso()
+							: null);
 			dto.setUsuario(movimiento.getUsuario() == null ? null : movimiento.getUsuario().getUsuario());
 			dto.setObservacion(movimiento.getObservacion());
 			filas.add(dto);

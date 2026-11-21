@@ -31,6 +31,9 @@ public class MovimientoDTO {
 	private LocalDate fechaVencimiento;
 	private Integer idArea;
 	private String area;
+	/** Documento que originó el movimiento: la entrega o el ingreso. */
+	private Integer idEntrega;
+	private Integer idIngreso;
 	private String usuario;
 	private String observacion;
 }

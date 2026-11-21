@@ -174,6 +174,33 @@ class IngresoServiceTest {
 		verify(ingresoRepository, never()).save(any(Ingreso.class));
 	}
 
+	@Test
+	void elDetalleTraeLosLotesDelIngreso_rf09() {
+		Ingreso ingreso = new Ingreso();
+		ingreso.setIdIngreso(7);
+		ingreso.setFecha(LocalDate.now());
+		ingreso.setUsuario(usuario("hermana"));
+		ingreso.setObservacion("Factura 0042");
+		when(ingresoRepository.findById(7)).thenReturn(Optional.of(ingreso));
+		Producto papel = producto(1, "Papel higiénico", true, false);
+		Lote lote = new Lote();
+		lote.setIdLote(3);
+		lote.setProducto(papel);
+		lote.setIngreso(ingreso);
+		lote.setCantidadInicial(new BigDecimal("10"));
+		lote.setCostoUnitario(new BigDecimal("150"));
+		when(loteRepository.findByIngresoIdIngresoOrderByIdLoteAsc(7)).thenReturn(List.of(lote));
+
+		IngresoDTO detalle = service.detalle(7);
+
+		assertEquals(7, detalle.getIdIngreso());
+		assertEquals("hermana", detalle.getUsuario());
+		assertEquals("Factura 0042", detalle.getObservacion());
+		assertEquals(1, detalle.getLotes().size());
+		assertEquals("Papel higiénico", detalle.getLotes().get(0).getProducto());
+		assertEquals(new BigDecimal("10"), detalle.getLotes().get(0).getCantidad());
+	}
+
 	private void prepararAdmin() {
 		when(auditoria.exigirAdmin()).thenReturn(usuario("hermana"));
 	}
