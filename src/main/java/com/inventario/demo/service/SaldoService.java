@@ -59,6 +59,17 @@ public class SaldoService {
 		return saldos;
 	}
 
+	/** Saldo actual de todos los lotes, para las alertas de vencimiento. */
+	@Transactional(readOnly = true)
+	public Map<Integer, BigDecimal> saldosPorLote() {
+		Map<Integer, BigDecimal> saldos = new HashMap<>();
+		for (Object[] fila : movimientoRepository.sumasPorTodosLosLotes()) {
+			Integer idLote = ((Number) fila[0]).intValue();
+			saldos.merge(idLote, efecto(fila[1], fila[2]), BigDecimal::add);
+		}
+		return saldos;
+	}
+
 	/** Saldo al cierre del día anterior a `fecha`. */
 	@Transactional(readOnly = true)
 	public BigDecimal saldoAntesDe(Integer idProducto, LocalDate fecha) {

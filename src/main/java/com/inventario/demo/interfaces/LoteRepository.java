@@ -11,4 +11,7 @@ public interface LoteRepository extends JpaRepository<Lote, Integer> {
 	List<Lote> findByIngresoIdIngresoOrderByIdLoteAsc(Integer idIngreso);
 
 	List<Lote> findByProductoIdProductoOrderByFechaVencimientoAscIdLoteAsc(Integer idProducto);
+
+	/** Los lotes que controlan vencimiento, del más próximo al más lejano. */
+	List<Lote> findByFechaVencimientoIsNotNullOrderByFechaVencimientoAscIdLoteAsc();
 }

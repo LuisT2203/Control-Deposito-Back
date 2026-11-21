@@ -53,6 +53,15 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, Integer>
 			""")
 	List<Object[]> sumasPorLote(@Param("idProducto") Integer idProducto);
 
+	/** Lo mismo que `sumasPorLote`, pero para todos los productos: alertas. */
+	@Query("""
+			SELECT m.lote.idLote, m.tipo, SUM(m.cantidad)
+			FROM Movimiento m
+			WHERE m.lote IS NOT NULL
+			GROUP BY m.lote.idLote, m.tipo
+			""")
+	List<Object[]> sumasPorTodosLosLotes();
+
 	@Query("""
 			SELECT m
 			FROM Movimiento m
