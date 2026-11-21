@@ -60,6 +60,7 @@ public class WebSecurityConfig {
 						.requestMatchers(HttpMethod.PUT, "/api/personas/**").hasRole("ADMIN")
 						.requestMatchers(HttpMethod.POST, "/api/ingresos/**").hasRole("ADMIN")
 						.requestMatchers(HttpMethod.POST, "/api/ajustes/**").hasRole("ADMIN")
+						.requestMatchers(HttpMethod.POST, "/api/periodos/**").hasRole("ADMIN")
 						.requestMatchers("/api/usuario/listar", "/api/usuario/crear").hasRole("ADMIN")
 						.requestMatchers(HttpMethod.PUT, "/api/usuario/estado/*", "/api/usuario/clave/*")
 								.hasRole("ADMIN")

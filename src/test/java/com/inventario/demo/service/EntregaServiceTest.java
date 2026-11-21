@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -154,6 +156,27 @@ class EntregaServiceTest {
 	}
 
 	@Test
+	void cierreYAperturaVanEnLaMismaTransaccion_d30() {
+		Producto papel = producto(1, "Papel higiénico", true, true);
+		when(productoRepository.findById(1)).thenReturn(Optional.of(papel));
+		when(loteService.disponibles(papel)).thenReturn(List.of(disponible(lote(10, papel, "150", null), "40")));
+		when(areaRepository.findById(1)).thenReturn(Optional.of(area(1, "Baño 1")));
+		when(areaProductoRepository.existsByAreaIdAreaAndProductoIdProducto(1, 1)).thenReturn(true);
+		PeriodoArea abierto = new PeriodoArea();
+		abierto.setIdPeriodo(7);
+		abierto.setFechaInicio(LocalDate.of(2026, 11, 1));
+		when(periodoAreaRepository.findByAreaIdAreaAndProductoIdProductoAndFechaFinIsNull(1, 1))
+				.thenReturn(Optional.of(abierto));
+		prepararGuardado();
+
+		service.registrar(entrega(linea(1, null, 1, "1")));
+
+		InOrder orden = inOrder(periodoAreaRepository);
+		orden.verify(periodoAreaRepository).saveAndFlush(any(PeriodoArea.class));
+		orden.verify(periodoAreaRepository).save(any(PeriodoArea.class));
+	}
+
+	@Test
 	void laLineaAlPersonalNoAbrePeriodo_rn04() {
 		Producto detergente = producto(4, "Detergente", true, false);
 		when(productoRepository.findById(4)).thenReturn(Optional.of(detergente));
@@ -218,6 +241,8 @@ class EntregaServiceTest {
 
 		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
 		assertTrue(error.getMessage().contains("no se controla"));
+		verify(periodoAreaRepository, never()).save(any(PeriodoArea.class));
+		verify(periodoAreaRepository, never()).saveAndFlush(any(PeriodoArea.class));
 	}
 
 	@Test

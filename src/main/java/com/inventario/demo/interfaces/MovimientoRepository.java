@@ -62,6 +62,24 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, Integer>
 			""")
 	List<Object[]> sumasPorTodosLosLotes();
 
+	/**
+	 * Entregas y devoluciones con área, para armar los totales de un período.
+	 * La devolución hereda el área del movimiento de origen, así que también
+	 * entra. El corte de fechas lo hace el servicio, que conoce el período.
+	 */
+	@Query("""
+			SELECT m FROM Movimiento m
+			JOIN FETCH m.producto
+			JOIN FETCH m.area
+			WHERE m.area IS NOT NULL
+			  AND m.tipo IN :tipos
+			  AND (:idArea IS NULL OR m.area.idArea = :idArea)
+			  AND (:idProducto IS NULL OR m.producto.idProducto = :idProducto)
+			ORDER BY m.fecha ASC, m.idMovimiento ASC
+			""")
+	List<Movimiento> movimientosDeAreaYProducto(@Param("idArea") Integer idArea,
+			@Param("idProducto") Integer idProducto, @Param("tipos") List<TipoMovimiento> tipos);
+
 	@Query("""
 			SELECT m
 			FROM Movimiento m
