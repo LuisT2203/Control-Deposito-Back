@@ -52,6 +52,7 @@ public class WebSecurityConfig {
 				.csrf(csrf -> csrf.disable())
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/api/usuario/login", "/api/usuario/refresh", "/error").permitAll()
+						.requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/productos/**").hasRole("ADMIN")
 						.requestMatchers(HttpMethod.PUT, "/api/productos/**").hasRole("ADMIN")
 						.requestMatchers(HttpMethod.POST, "/api/areas/**").hasRole("ADMIN")

@@ -1,5 +1,7 @@
 package com.inventario.demo.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,6 +18,7 @@ import com.inventario.demo.utils.MensajeResponse;
 
 import jakarta.validation.Valid;
 
+@Tag(name = "Períodos")
 @RestController
 @RequestMapping(value = "/api/periodos", produces = MediaType.APPLICATION_JSON_VALUE)
 public class ControladorPeriodo {

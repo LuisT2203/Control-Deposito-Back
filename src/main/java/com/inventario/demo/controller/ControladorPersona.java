@@ -1,5 +1,7 @@
 package com.inventario.demo.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +20,7 @@ import com.inventario.demo.utils.MensajeResponse;
 
 import jakarta.validation.Valid;
 
+@Tag(name = "Personal")
 @RestController
 @RequestMapping(value = "/api/personas", produces = MediaType.APPLICATION_JSON_VALUE)
 public class ControladorPersona {

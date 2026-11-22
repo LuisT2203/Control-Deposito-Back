@@ -1,5 +1,7 @@
 package com.inventario.demo.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.time.LocalDate;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -16,6 +18,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.inventario.demo.interfacesService.IInventarioInicialService;
 import com.inventario.demo.utils.MensajeResponse;
 
+@Tag(name = "Inventario inicial")
 @RestController
 @RequestMapping("/api/inventario-inicial")
 public class ControladorInventarioInicial {

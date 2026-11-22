@@ -1,5 +1,7 @@
 package com.inventario.demo.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.time.LocalDate;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -23,6 +25,7 @@ import com.inventario.demo.utils.MensajeResponse;
 
 import jakarta.validation.Valid;
 
+@Tag(name = "Productos")
 @RestController
 @RequestMapping(value = "/api/productos", produces = MediaType.APPLICATION_JSON_VALUE)
 public class ControladorProducto {

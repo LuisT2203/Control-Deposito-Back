@@ -1,5 +1,7 @@
 package com.inventario.demo.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +15,7 @@ import com.inventario.demo.interfacesService.IConsolidadoService;
 import com.inventario.demo.service.ConsolidadoExcelService;
 import com.inventario.demo.utils.MensajeResponse;
 
+@Tag(name = "Consolidado")
 @RestController
 @RequestMapping("/api/consolidado")
 public class ControladorConsolidado {
