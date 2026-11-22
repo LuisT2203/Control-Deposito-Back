@@ -41,6 +41,10 @@ public class Ingreso {
 	@Column(length = 255)
 	private String observacion;
 
+	/** Marca el ingreso de apertura: la base solo admite uno (RF11). */
+	@Column(name = "es_inicial", nullable = false)
+	private boolean esInicial;
+
 	@Column(name = "creado_en", nullable = false)
 	private LocalDateTime creadoEn;
 }

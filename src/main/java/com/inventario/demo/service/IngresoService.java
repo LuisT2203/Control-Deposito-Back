@@ -67,6 +67,7 @@ public class IngresoService implements IIngresoService {
 		ingreso.setFecha(hoy);
 		ingreso.setUsuario(usuario);
 		ingreso.setObservacion(textoOpcional(dto.getObservacion()));
+		ingreso.setEsInicial(false);
 		ingreso.setCreadoEn(LocalDateTime.now());
 		Ingreso guardado = ingresoRepository.save(ingreso);
 
@@ -100,6 +101,7 @@ public class IngresoService implements IIngresoService {
 		respuesta.setFecha(guardado.getFecha());
 		respuesta.setUsuario(usuario.getUsuario());
 		respuesta.setObservacion(guardado.getObservacion());
+		respuesta.setEsInicial(guardado.isEsInicial());
 		respuesta.setCreadoEn(guardado.getCreadoEn());
 		respuesta.setLotes(lotes);
 		return respuesta;
@@ -118,6 +120,7 @@ public class IngresoService implements IIngresoService {
 		dto.setFecha(ingreso.getFecha());
 		dto.setUsuario(ingreso.getUsuario().getUsuario());
 		dto.setObservacion(ingreso.getObservacion());
+		dto.setEsInicial(ingreso.isEsInicial());
 		dto.setCreadoEn(ingreso.getCreadoEn());
 		dto.setLotes(lotes);
 		return dto;

@@ -28,6 +28,9 @@ public class IngresoDTO {
 	@Size(max = 255, message = "La observación no puede superar los 255 caracteres")
 	private String observacion;
 
+	/** Verdadero solo en el ingreso de apertura (RF11). */
+	private boolean esInicial;
+
 	@NotEmpty(message = "El ingreso necesita al menos una línea")
 	@Valid
 	private List<LineaIngresoDTO> lineas;
