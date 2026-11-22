@@ -39,6 +39,9 @@ public class ProductoDTO {
 	/** Saldo calculado, de solo lectura: nunca se guarda (RN01). */
 	private BigDecimal stock;
 
+	/** Lotes con saldo, del que vence primero al último (RN23). */
+	private java.util.List<LoteResumenDTO> lotes;
+
 	private LocalDateTime actualizadoEn;
 
 	private String actualizadoPor;

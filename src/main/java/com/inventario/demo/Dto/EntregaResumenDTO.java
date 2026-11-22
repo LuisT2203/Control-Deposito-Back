@@ -25,4 +25,6 @@ public class EntregaResumenDTO {
 	private String observacion;
 	private long cantidadLineas;
 	private long cantidadDestinos;
+	/** Costo de las líneas de la entrega, para leerlo sin abrir el detalle. */
+	private java.math.BigDecimal total;
 }

@@ -176,6 +176,9 @@ public class EntregaService implements IEntregaService {
 				long sinArea = fila[3] == null ? 0 : ((Number) fila[3]).longValue();
 				dto.setCantidadLineas(lineas);
 				dto.setCantidadDestinos(areas + (sinArea > 0 ? 1 : 0));
+				dto.setTotal(fila[4] == null ? java.math.BigDecimal.ZERO : (java.math.BigDecimal) fila[4]);
+			} else {
+				dto.setTotal(java.math.BigDecimal.ZERO);
 			}
 			return dto;
 		}).toList();

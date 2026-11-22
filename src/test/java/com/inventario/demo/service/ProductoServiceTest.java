@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,7 +29,9 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.inventario.demo.Dto.ProductoDTO;
+import com.inventario.demo.interfaces.LoteRepository;
 import com.inventario.demo.interfaces.ProductoRepository;
+import com.inventario.demo.modelo.Lote;
 import com.inventario.demo.modelo.Producto;
 import com.inventario.demo.modelo.UnidadMedida;
 import com.inventario.demo.modelo.Usuario;
@@ -41,6 +44,8 @@ class ProductoServiceTest {
 	@Mock
 	private ProductoRepository productoRepository;
 	@Mock
+	private LoteRepository loteRepository;
+	@Mock
 	private SaldoService saldoService;
 	@Mock
 	private AuditoriaService auditoria;
@@ -49,7 +54,7 @@ class ProductoServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		service = new ProductoService(productoRepository, saldoService, auditoria);
+		service = new ProductoService(productoRepository, loteRepository, saldoService, auditoria);
 		SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("rosita", "x",
 				List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
 	}
@@ -123,6 +128,28 @@ class ProductoServiceTest {
 				() -> service.guardar(dto("x".repeat(101))));
 
 		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+	}
+
+	@Test
+	void elListadoTraeLosLotesConSaldo_rn23() {
+		Producto papel = producto(1, "Papel higiénico", true);
+		Lote conSaldo = new Lote();
+		conSaldo.setIdLote(5);
+		conSaldo.setProducto(papel);
+		conSaldo.setFechaVencimiento(LocalDate.of(2027, 5, 31));
+		Lote agotado = new Lote();
+		agotado.setIdLote(6);
+		agotado.setProducto(papel);
+		when(productoRepository.findByActivoTrueOrderByNombreAsc()).thenReturn(List.of(papel));
+		when(saldoService.saldos()).thenReturn(Map.of(1, new BigDecimal("10")));
+		when(saldoService.saldosPorLote()).thenReturn(Map.of(5, new BigDecimal("10"), 6, BigDecimal.ZERO));
+		when(loteRepository.findAll()).thenReturn(List.of(conSaldo, agotado));
+
+		List<ProductoDTO> lista = service.listar(false);
+
+		assertEquals(1, lista.get(0).getLotes().size());
+		assertEquals(5, lista.get(0).getLotes().get(0).getIdLote());
+		assertEquals(new BigDecimal("10"), lista.get(0).getLotes().get(0).getCantidad());
 	}
 
 	@Test

@@ -29,6 +29,9 @@ public class MovimientoDTO {
 	private BigDecimal costoUnitario;
 	private Integer idLote;
 	private LocalDate fechaVencimiento;
+	private Integer idProducto;
+	private String producto;
+	private com.inventario.demo.modelo.UnidadMedida unidad;
 	private Integer idArea;
 	private String area;
 	/** Documento que originó el movimiento: la entrega o el ingreso. */

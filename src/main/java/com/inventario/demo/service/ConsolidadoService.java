@@ -95,9 +95,9 @@ public class ConsolidadoService implements IConsolidadoService {
 
 	private List<ConsolidadoProductoDTO> productos(Map<Integer, Acumulado> actual,
 			Map<Integer, Acumulado> previo, Map<Integer, Producto> productos) {
-		TreeSet<Integer> ids = new TreeSet<>();
-		ids.addAll(actual.keySet());
-		ids.addAll(previo.keySet());
+		// Solo los productos con movimiento en el mes: los de solo el mes
+		// anterior no llenan la tabla con ceros.
+		TreeSet<Integer> ids = new TreeSet<>(actual.keySet());
 		return ids.stream()
 				.map(id -> filaProducto(id, actual.get(id), previo.get(id), productos.get(id)))
 				.filter(Objects::nonNull)

@@ -425,7 +425,7 @@ class EntregaServiceTest {
 				null, null))
 				.thenReturn(List.of(entregaGuardada(5, LocalDate.of(2026, 11, 18), persona(1, "Consuelo", true))));
 		when(movimientoRepository.resumenDeEntregas(List.of(5)))
-				.thenReturn(List.<Object[]>of(new Object[] { 5, 12L, 6L, 0L }));
+				.thenReturn(List.<Object[]>of(new Object[] { 5, 12L, 6L, 0L, new BigDecimal("3600") }));
 
 		List<EntregaResumenDTO> historial = service.listar(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30),
 				TipoEntrega.AREA, 1, null, null);
@@ -434,6 +434,7 @@ class EntregaServiceTest {
 		assertEquals("Consuelo", historial.get(0).getReceptor());
 		assertEquals(12, historial.get(0).getCantidadLineas());
 		assertEquals(6, historial.get(0).getCantidadDestinos());
+		assertEquals(new BigDecimal("3600"), historial.get(0).getTotal());
 		assertEquals("mary", historial.get(0).getUsuario());
 	}
 
@@ -442,7 +443,7 @@ class EntregaServiceTest {
 		when(entregaRepository.buscar(any(), any(), any(), any(), eq(1), any()))
 				.thenReturn(List.of(entregaGuardada(9, LocalDate.now(), persona(1, "Consuelo", true))));
 		when(movimientoRepository.resumenDeEntregas(List.of(9)))
-				.thenReturn(List.<Object[]>of(new Object[] { 9, 3L, 2L, 1L }));
+				.thenReturn(List.<Object[]>of(new Object[] { 9, 3L, 2L, 1L, new BigDecimal("500") }));
 
 		List<EntregaResumenDTO> historial = service.listar(null, null, null, null, 1, null);
 
@@ -469,7 +470,7 @@ class EntregaServiceTest {
 		when(entregaRepository.buscar(any(), any(), eq(TipoEntrega.PERSONAL), any(), any(), any()))
 				.thenReturn(List.of(entregaGuardada(12, LocalDate.now(), persona(1, "Consuelo", true))));
 		when(movimientoRepository.resumenDeEntregas(List.of(12)))
-				.thenReturn(List.<Object[]>of(new Object[] { 12, 2L, 0L, 2L }));
+				.thenReturn(List.<Object[]>of(new Object[] { 12, 2L, 0L, 2L, new BigDecimal("300") }));
 
 		List<EntregaResumenDTO> historial = service.listar(null, null, TipoEntrega.PERSONAL, 1, null, null);
 

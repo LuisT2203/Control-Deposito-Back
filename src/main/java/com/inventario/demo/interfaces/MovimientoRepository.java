@@ -189,7 +189,8 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, Integer>
 	 */
 	@Query("""
 			SELECT m.entrega.idEntrega, COUNT(m), COUNT(DISTINCT m.area.idArea),
-			       SUM(CASE WHEN m.area IS NULL THEN 1 ELSE 0 END)
+			       SUM(CASE WHEN m.area IS NULL THEN 1 ELSE 0 END),
+			       SUM(m.cantidad * m.costoUnitario)
 			FROM Movimiento m
 			WHERE m.entrega.idEntrega IN :ids
 			GROUP BY m.entrega.idEntrega

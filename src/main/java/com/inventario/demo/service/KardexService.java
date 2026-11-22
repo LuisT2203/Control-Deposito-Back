@@ -74,6 +74,11 @@ public class KardexService implements IKardexService {
 			Area area = movimiento.getArea();
 			dto.setIdArea(area == null ? null : area.getIdArea());
 			dto.setArea(area == null ? null : area.getNombre());
+			if (movimiento.getProducto() != null) {
+				dto.setIdProducto(movimiento.getProducto().getIdProducto());
+				dto.setProducto(movimiento.getProducto().getNombre());
+				dto.setUnidad(movimiento.getProducto().getUnidad());
+			}
 			dto.setIdEntrega(movimiento.getEntrega() == null ? null : movimiento.getEntrega().getIdEntrega());
 			dto.setIdIngreso(movimiento.getTipo() == TipoMovimiento.INGRESO && movimiento.getLote() != null
 					&& movimiento.getLote().getIngreso() != null

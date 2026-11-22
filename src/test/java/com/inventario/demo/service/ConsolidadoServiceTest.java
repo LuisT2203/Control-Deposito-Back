@@ -173,7 +173,7 @@ class ConsolidadoServiceTest {
 	}
 
 	@Test
-	void unProductoQueSoloSeMovioElMesAnteriorApareceEnCero() {
+	void unProductoQueSoloSeMovioElMesAnteriorNoAparece() {
 		cuandoProducto(2, "Escobas");
 		when(movimientoRepository.consolidadoPorProducto(CONSUMO, DESDE, HASTA)).thenReturn(List.of());
 		when(movimientoRepository.consolidadoPorProducto(CONSUMO, DESDE_ANTERIOR, HASTA_ANTERIOR))
@@ -181,10 +181,7 @@ class ConsolidadoServiceTest {
 
 		ConsolidadoDTO dto = service.consolidado("2026-11");
 
-		assertEquals(1, dto.getProductos().size());
-		assertEquals(BigDecimal.ZERO, dto.getProductos().get(0).getNeto());
-		assertEquals(new BigDecimal("2"), dto.getProductos().get(0).getNetoMesAnterior());
-		assertEquals(new BigDecimal("-2"), dto.getProductos().get(0).getVariacion());
+		assertTrue(dto.getProductos().isEmpty());
 	}
 
 	@Test
