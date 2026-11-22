@@ -142,6 +142,7 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, Integer>
 			LEFT JOIN FETCH m.lote
 			LEFT JOIN FETCH m.area
 			WHERE m.entrega.idEntrega = :idEntrega
+			  AND m.tipo = com.inventario.demo.modelo.TipoMovimiento.ENTREGA
 			ORDER BY m.idMovimiento ASC
 			""")
 	List<Movimiento> deLaEntrega(@Param("idEntrega") Integer idEntrega);
@@ -170,6 +171,7 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, Integer>
 			       SUM(m.cantidad), SUM(m.cantidad * m.costoUnitario)
 			FROM Movimiento m
 			WHERE m.entrega IS NOT NULL
+			  AND m.tipo = com.inventario.demo.modelo.TipoMovimiento.ENTREGA
 			  AND m.fecha BETWEEN :desde AND :hasta
 			  AND (:tipo IS NULL OR m.entrega.tipo = :tipo)
 			  AND (:idPersona IS NULL OR m.entrega.persona.idPersona = :idPersona)
@@ -193,6 +195,7 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, Integer>
 			       SUM(m.cantidad * m.costoUnitario)
 			FROM Movimiento m
 			WHERE m.entrega.idEntrega IN :ids
+			  AND m.tipo = com.inventario.demo.modelo.TipoMovimiento.ENTREGA
 			GROUP BY m.entrega.idEntrega
 			""")
 	List<Object[]> resumenDeEntregas(@Param("ids") List<Integer> ids);
