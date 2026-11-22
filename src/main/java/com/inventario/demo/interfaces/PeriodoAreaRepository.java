@@ -1,5 +1,6 @@
 package com.inventario.demo.interfaces;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,4 +28,15 @@ public interface PeriodoAreaRepository extends JpaRepository<PeriodoArea, Intege
 			ORDER BY p.area.nombre ASC, p.producto.nombre ASC, p.fechaInicio DESC
 			""")
 	List<PeriodoArea> buscar(@Param("idArea") Integer idArea, @Param("idProducto") Integer idProducto);
+
+	/**
+	 * Los períodos que empezaron en el rango. El consolidado promedia los
+	 * cerrados de este conjunto (D48) y deja afuera los que siguen en curso.
+	 */
+	@Query("""
+			SELECT p FROM PeriodoArea p
+			JOIN FETCH p.area
+			WHERE p.fechaInicio BETWEEN :desde AND :hasta
+			""")
+	List<PeriodoArea> iniciadosEntre(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
 }

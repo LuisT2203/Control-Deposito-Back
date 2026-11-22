@@ -80,6 +80,44 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, Integer>
 	List<Movimiento> movimientosDeAreaYProducto(@Param("idArea") Integer idArea,
 			@Param("idProducto") Integer idProducto, @Param("tipos") List<TipoMovimiento> tipos);
 
+	/** Cantidades por producto y tipo para el consolidado del mes (ECUS-13). */
+	@Query("""
+			SELECT m.producto.idProducto, m.tipo, SUM(m.cantidad)
+			FROM Movimiento m
+			WHERE m.tipo IN :tipos AND m.fecha BETWEEN :desde AND :hasta
+			GROUP BY m.producto.idProducto, m.tipo
+			""")
+	List<Object[]> consolidadoPorProducto(@Param("tipos") List<TipoMovimiento> tipos,
+			@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
+
+	/** Costo de lo entregado, con el costo del lote de cada línea (RN13). */
+	@Query("""
+			SELECT m.producto.idProducto, SUM(m.cantidad * m.costoUnitario)
+			FROM Movimiento m
+			WHERE m.tipo = :tipo AND m.fecha BETWEEN :desde AND :hasta
+			GROUP BY m.producto.idProducto
+			""")
+	List<Object[]> costoEntregadoPorProducto(@Param("tipo") TipoMovimiento tipo,
+			@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
+
+	/** Cantidades por área y tipo; las entregas al personal no tienen área. */
+	@Query("""
+			SELECT m.area.idArea, m.tipo, SUM(m.cantidad)
+			FROM Movimiento m
+			WHERE m.area IS NOT NULL AND m.tipo IN :tipos AND m.fecha BETWEEN :desde AND :hasta
+			GROUP BY m.area.idArea, m.tipo
+			""")
+	List<Object[]> consolidadoPorArea(@Param("tipos") List<TipoMovimiento> tipos,
+			@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
+
+	/** Cuántas entregas distintas hubo en el mes. */
+	@Query("""
+			SELECT COUNT(DISTINCT m.entrega.idEntrega)
+			FROM Movimiento m
+			WHERE m.entrega IS NOT NULL AND m.fecha BETWEEN :desde AND :hasta
+			""")
+	long entregasEntre(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
+
 	@Query("""
 			SELECT m
 			FROM Movimiento m
