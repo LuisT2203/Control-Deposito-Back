@@ -65,7 +65,7 @@ class ProductoServiceTest {
 	}
 
 	@Test
-	void elNombreSeNormalizaAntesDeGuardar_d34() {
+	void elNombreSeNormalizaAntesDeGuardar_rn14_d34() {
 		when(productoRepository.existsByNombreIgnoreCase("Jabón líquido Dove 500 ml")).thenReturn(false);
 		when(productoRepository.save(any(Producto.class))).thenAnswer(i -> i.getArgument(0));
 
@@ -104,7 +104,7 @@ class ProductoServiceTest {
 	}
 
 	@Test
-	void elNombreDeProductoEsUnico_d34() {
+	void elNombreDeProductoEsUnico_rn14_d34() {
 		when(productoRepository.existsByNombreIgnoreCase("Jabón líquido Dove 500 ml")).thenReturn(true);
 
 		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,

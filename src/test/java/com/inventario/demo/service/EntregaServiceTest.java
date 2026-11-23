@@ -156,6 +156,24 @@ class EntregaServiceTest {
 	}
 
 	@Test
+	void elJabonAbrePeriodoIgualQueElPapel_rn28() {
+		Producto jabon = producto(3, "Jabón líquido", true, true);
+		when(productoRepository.findById(3)).thenReturn(Optional.of(jabon));
+		when(loteService.disponibles(jabon)).thenReturn(List.of(disponible(lote(30, jabon, "20", null), "10")));
+		when(areaRepository.findById(1)).thenReturn(Optional.of(area(1, "Baño 1")));
+		when(areaProductoRepository.existsByAreaIdAreaAndProductoIdProducto(1, 3)).thenReturn(true);
+		prepararGuardado();
+
+		service.registrar(entrega(linea(3, null, 1, "1")));
+
+		ArgumentCaptor<PeriodoArea> nuevo = ArgumentCaptor.forClass(PeriodoArea.class);
+		verify(periodoAreaRepository).save(nuevo.capture());
+		assertEquals(3, nuevo.getValue().getProducto().getIdProducto());
+		assertEquals(LocalDate.now(), nuevo.getValue().getFechaInicio());
+		assertNull(nuevo.getValue().getFechaFin());
+	}
+
+	@Test
 	void cierreYAperturaVanEnLaMismaTransaccion_d30() {
 		Producto papel = producto(1, "Papel higiénico", true, true);
 		when(productoRepository.findById(1)).thenReturn(Optional.of(papel));
@@ -206,7 +224,7 @@ class EntregaServiceTest {
 	}
 
 	@Test
-	void elReceptorTieneQueSerUnaPersonaActiva_d43() {
+	void elReceptorTieneQueSerUnaPersonaActiva_rn03_d43() {
 		when(personaRepository.findById(1)).thenReturn(Optional.of(persona(1, "Consuelo", false)));
 
 		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,

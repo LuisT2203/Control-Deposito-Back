@@ -11,6 +11,6 @@ RUN mvn -q package
 # Etapa 2: imagen minima solo para correr
 FROM eclipse-temurin:17-jre
 WORKDIR /app
-COPY --from=build /app/target/inventario-api-*.jar app.jar
+COPY --from=build /app/target/deposito-api-*.jar app.jar
 EXPOSE 8081
 ENTRYPOINT ["java", "-jar", "app.jar", "--spring.profiles.active=prod"]

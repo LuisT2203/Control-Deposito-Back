@@ -104,7 +104,7 @@ class UsuarioServiceTest {
 	}
 
 	@Test
-	void sinRolAdminSeRechaza() {
+	void soloAdminGestionaUsuarios_rn30() {
 		SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("x", "y",
 				List.of(new SimpleGrantedAuthority("ROLE_USER"))));
 
