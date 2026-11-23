@@ -82,7 +82,9 @@ public class UsuarioController {
 		try {
 			String username = jwtUtilService.extractUsername(refreshToken);
 			UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-			if (!userDetails.isEnabled() || !jwtUtilService.validateToken(refreshToken, userDetails)) {
+			Usuario usuario = usuarioRepository.findByUsuario(username).orElse(null);
+			if (usuario == null || !userDetails.isEnabled()
+					|| !jwtUtilService.validateRefreshToken(refreshToken, userDetails, usuario.getTokenVersion())) {
 				return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid Refresh Token");
 			}
 			return ResponseEntity.ok(tokens(username));
@@ -91,11 +93,12 @@ public class UsuarioController {
 		}
 	}
 
+	/**
+	 * La IP sale de la conexión, no de X-Forwarded-For: el encabezado lo controla
+	 * el cliente y permitía rotar la clave del freno de intentos (H3). Si hay
+	 * proxy, se configura server.forward-headers-strategy con proxies de confianza.
+	 */
 	private String ipCliente(HttpServletRequest request) {
-		String reenviada = request.getHeader("X-Forwarded-For");
-		if (reenviada != null && !reenviada.isBlank()) {
-			return reenviada.split(",")[0].trim();
-		}
 		return request.getRemoteAddr();
 	}
 
@@ -103,9 +106,10 @@ public class UsuarioController {
 		UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 		Usuario usuario = usuarioRepository.findByUsuario(username).orElseThrow();
 		String tipo = usuario.getRol() == null ? "user" : usuario.getRol().getNombreRol().toLowerCase();
+		int version = usuario.getTokenVersion();
 		AuthResponseDto respuesta = new AuthResponseDto();
-		respuesta.setToken(jwtUtilService.generateToken(userDetails, tipo));
-		respuesta.setRefreshToken(jwtUtilService.generateRefreshToken(userDetails, tipo));
+		respuesta.setToken(jwtUtilService.generateToken(userDetails, tipo, version));
+		respuesta.setRefreshToken(jwtUtilService.generateRefreshToken(userDetails, tipo, version));
 		respuesta.setTipo(tipo);
 		respuesta.setUsuario(username);
 		respuesta.setDebeCambiarClave(usuario.isDebeCambiarClave());

@@ -16,8 +16,17 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
 
+/**
+ * Emisión y validación de tokens. El token de acceso y el de refresco se
+ * distinguen por el claim {@code token_use} y llevan la versión del usuario en
+ * {@code ver}: al cambiar la clave la versión sube y los tokens anteriores
+ * dejan de servir (H1 y H2 de la auditoría).
+ */
 @Service
 public class JwtUtilService {
+
+	private static final String USO_ACCESO = "access";
+	private static final String USO_REFRESCO = "refresh";
 
 	private static final long JWT_TIME_VALIDITY = 1000L * 60 * 60;
 	private static final long JWT_TIME_REFRESH_VALIDATE = 1000L * 60 * 60 * 24 * 7;
@@ -41,27 +50,45 @@ public class JwtUtilService {
 		}
 	}
 
-	public String generateToken(UserDetails userDetails, String tipo) {
-		return build(userDetails, tipo, JWT_TIME_VALIDITY);
+	public String generateToken(UserDetails userDetails, String tipo, int version) {
+		return build(userDetails, tipo, USO_ACCESO, version, JWT_TIME_VALIDITY);
 	}
 
-	public String generateRefreshToken(UserDetails userDetails, String tipo) {
-		return build(userDetails, tipo, JWT_TIME_REFRESH_VALIDATE);
+	public String generateRefreshToken(UserDetails userDetails, String tipo, int version) {
+		return build(userDetails, tipo, USO_REFRESCO, version, JWT_TIME_REFRESH_VALIDATE);
 	}
 
-	public boolean validateToken(String token, UserDetails userDetails) {
-		String username = extractUsername(token);
-		return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+	/** El filtro exige un token de acceso de la versión vigente del usuario. */
+	public boolean validateAccessToken(String token, UserDetails userDetails, int version) {
+		return validate(token, userDetails, USO_ACCESO, version);
+	}
+
+	/** El refresh exige un token emitido para ese fin y de la versión vigente. */
+	public boolean validateRefreshToken(String token, UserDetails userDetails, int version) {
+		return validate(token, userDetails, USO_REFRESCO, version);
 	}
 
 	public String extractUsername(String token) {
 		return extractClaim(token, Claims::getSubject);
 	}
 
-	private String build(UserDetails userDetails, String tipo, long validity) {
+	private boolean validate(String token, UserDetails userDetails, String usoEsperado, int version) {
+		String username = extractUsername(token);
+		String uso = extractClaim(token, claims -> claims.get("token_use", String.class));
+		Integer versionToken = extractClaim(token, claims -> claims.get("ver", Integer.class));
+		return username.equals(userDetails.getUsername())
+				&& !isTokenExpired(token)
+				&& usoEsperado.equals(uso)
+				&& versionToken != null
+				&& versionToken == version;
+	}
+
+	private String build(UserDetails userDetails, String tipo, String uso, int version, long validity) {
 		return Jwts.builder()
 				.subject(userDetails.getUsername())
 				.claim("tipo", tipo)
+				.claim("token_use", uso)
+				.claim("ver", version)
 				.issuedAt(new Date(System.currentTimeMillis()))
 				.expiration(new Date(System.currentTimeMillis() + validity))
 				.signWith(getSigningKey())

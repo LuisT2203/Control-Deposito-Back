@@ -79,6 +79,10 @@ public class UsuarioService implements IUsuarioService {
 			throw new ReglaNegocioException("No puedes desactivarte a ti mismo", HttpStatus.BAD_REQUEST);
 		}
 		usuario.setEstado(estado);
+		if (!estado) {
+			// Al desactivar se cortan también los tokens vigentes (H2).
+			usuario.setTokenVersion(usuario.getTokenVersion() + 1);
+		}
 		return aDto(usuarioRepository.save(usuario));
 	}
 
@@ -88,8 +92,10 @@ public class UsuarioService implements IUsuarioService {
 		exigirAdmin();
 		Usuario usuario = buscar(id);
 		usuario.setClave(passwordEncoder.encode(claveValida(dto == null ? null : dto.getClave())));
-		// La administradora fijó una clave temporal: se cambia al entrar (RNF04).
+		// La administradora fijó una clave temporal: se cambia al entrar (RNF04)
+		// y los tokens anteriores dejan de servir (H2).
 		usuario.setDebeCambiarClave(true);
+		usuario.setTokenVersion(usuario.getTokenVersion() + 1);
 		return aDto(usuarioRepository.save(usuario));
 	}
 
@@ -111,6 +117,8 @@ public class UsuarioService implements IUsuarioService {
 		}
 		usuario.setClave(passwordEncoder.encode(nueva));
 		usuario.setDebeCambiarClave(false);
+		// Los tokens emitidos antes del cambio dejan de servir (H2).
+		usuario.setTokenVersion(usuario.getTokenVersion() + 1);
 		return aDto(usuarioRepository.save(usuario));
 	}
 

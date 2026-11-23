@@ -37,6 +37,13 @@ public class Usuario {
 	@Column(name = "debe_cambiar_clave", nullable = false)
 	private boolean debeCambiarClave = true;
 
+	/**
+	 * Versión de los tokens emitidos. Cambiar la clave la incrementa, así los
+	 * tokens anteriores dejan de ser válidos (H2 de la auditoría).
+	 */
+	@Column(name = "token_version", nullable = false)
+	private int tokenVersion;
+
 	@ManyToOne(optional = false)
 	@JoinColumn(name = "id_rol", nullable = false)
 	private Rol rol;
