@@ -25,7 +25,7 @@ public interface PeriodoAreaRepository extends JpaRepository<PeriodoArea, Intege
 			JOIN FETCH p.producto
 			WHERE (:idArea IS NULL OR p.area.idArea = :idArea)
 			  AND (:idProducto IS NULL OR p.producto.idProducto = :idProducto)
-			ORDER BY p.area.nombre ASC, p.producto.nombre ASC, p.fechaInicio DESC
+			ORDER BY p.area.nombre ASC, p.producto.nombre ASC, p.fechaInicio ASC, p.idPeriodo ASC
 			""")
 	List<PeriodoArea> buscar(@Param("idArea") Integer idArea, @Param("idProducto") Integer idProducto);
 
