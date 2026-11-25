@@ -69,6 +69,13 @@ public class ControladorEntrega {
 				.object(entregaService.detalle(id)).build());
 	}
 
+	/** Última entrega de ese producto a esa área, para el aviso de repetición. */
+	@GetMapping("/ultima")
+	public ResponseEntity<MensajeResponse> ultima(@RequestParam Integer idArea, @RequestParam Integer idProducto) {
+		return ResponseEntity.ok(MensajeResponse.builder().mensaje("Última entrega")
+				.object(entregaService.ultimaEntrega(idArea, idProducto)).build());
+	}
+
 	@PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<MensajeResponse> registrar(@Valid @RequestBody EntregaDTO dto) {
 		return new ResponseEntity<>(MensajeResponse.builder().mensaje("Entrega registrada")

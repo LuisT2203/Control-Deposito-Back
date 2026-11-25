@@ -39,6 +39,12 @@ public class EntregaDTO {
 	@Size(max = 255, message = "La observación no puede superar los 255 caracteres")
 	private String observacion;
 
+	/**
+	 * El cliente ya avisó que se repite una entrega de la misma área y producto
+	 * dentro de las 24 horas y la persona confirmó igual.
+	 */
+	private boolean confirmarRepeticion;
+
 	@NotEmpty(message = "La entrega necesita al menos una línea")
 	@Valid
 	private List<LineaEntregaDTO> lineas;

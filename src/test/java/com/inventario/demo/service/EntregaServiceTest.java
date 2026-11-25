@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -153,6 +154,39 @@ class EntregaServiceTest {
 		assertEquals(LocalDate.now(), nuevo.getValue().getFechaInicio());
 		assertNull(nuevo.getValue().getFechaFin());
 		assertNull(nuevo.getValue().getMotivoCierre());
+	}
+
+	@Test
+	void laRepeticionEnMenosDe24HorasPideConfirmacion() {
+		Producto papel = producto(1, "Papel higiénico", true, true);
+		when(productoRepository.findById(1)).thenReturn(Optional.of(papel));
+		when(loteService.disponibles(papel)).thenReturn(List.of(disponible(lote(10, papel, "150", null), "40")));
+		when(areaRepository.findById(1)).thenReturn(Optional.of(area(1, "Baño 1")));
+		when(areaProductoRepository.existsByAreaIdAreaAndProductoIdProducto(1, 1)).thenReturn(true);
+		when(movimientoRepository.ultimaEntregaEn(1, 1)).thenReturn(LocalDateTime.now().minusHours(2));
+
+		ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
+				() -> service.registrar(entrega(linea(1, null, 1, "1"))));
+
+		assertEquals(HttpStatus.CONFLICT, error.getStatus());
+		assertTrue(error.getMessage().contains("menos de 24 horas"));
+		verify(entregaRepository, never()).save(any(Entrega.class));
+	}
+
+	@Test
+	void laRepeticionSePermiteConConfirmacion() {
+		Producto papel = producto(1, "Papel higiénico", true, true);
+		when(productoRepository.findById(1)).thenReturn(Optional.of(papel));
+		when(loteService.disponibles(papel)).thenReturn(List.of(disponible(lote(10, papel, "150", null), "40")));
+		when(areaRepository.findById(1)).thenReturn(Optional.of(area(1, "Baño 1")));
+		when(areaProductoRepository.existsByAreaIdAreaAndProductoIdProducto(1, 1)).thenReturn(true);
+		prepararGuardado();
+
+		EntregaDTO dto = entrega(linea(1, null, 1, "1"));
+		dto.setConfirmarRepeticion(true);
+		EntregaDTO respuesta = service.registrar(dto);
+
+		assertEquals(1, respuesta.getMovimientos().size());
 	}
 
 	@Test

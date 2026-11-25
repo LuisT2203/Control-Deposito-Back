@@ -1,6 +1,7 @@
 package com.inventario.demo.interfaces;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -146,6 +147,19 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, Integer>
 			ORDER BY m.idMovimiento ASC
 			""")
 	List<Movimiento> deLaEntrega(@Param("idEntrega") Integer idEntrega);
+
+	/**
+	 * Última entrega de un par área + producto, para avisar si se repite dentro
+	 * de las 24 horas. Usa creado_en y no fecha, que guarda solo el día.
+	 */
+	@Query("""
+			SELECT MAX(m.creadoEn)
+			FROM Movimiento m
+			WHERE m.tipo = com.inventario.demo.modelo.TipoMovimiento.ENTREGA
+			  AND m.area.idArea = :idArea
+			  AND m.producto.idProducto = :idProducto
+			""")
+	LocalDateTime ultimaEntregaEn(@Param("idArea") Integer idArea, @Param("idProducto") Integer idProducto);
 
 	/**
 	 * Lo ya devuelto de cada movimiento de entrega, para controlar el tope

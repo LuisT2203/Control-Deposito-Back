@@ -99,6 +99,9 @@ public class EntregaService implements IEntregaService {
 		TipoEntrega tipo = tipoValido(dto.getTipo());
 		LocalDate hoy = LocalDate.now();
 		List<LineaResuelta> lineas = resolverLineas(dto.getLineas(), hoy, tipo);
+		if (!dto.isConfirmarRepeticion()) {
+			avisarSiSeRepite(lineas);
+		}
 
 		Entrega entrega = new Entrega();
 		entrega.setTipo(tipo);
@@ -247,9 +250,38 @@ public class EntregaService implements IEntregaService {
 		return devuelto;
 	}
 
+	/**
+	 * Si ya se entregó el mismo producto a la misma área hace menos de 24 horas,
+	 * la operación se frena pidiendo confirmación: cerrar y abrir un período el
+	 * mismo día es posible, pero casi siempre es un error de carga.
+	 */
+	private void avisarSiSeRepite(List<LineaResuelta> lineas) {
+		LocalDateTime ahora = LocalDateTime.now();
+		for (LineaResuelta linea : lineas) {
+			if (linea.area() == null) {
+				continue;
+			}
+			LocalDateTime ultima = movimientoRepository.ultimaEntregaEn(linea.area().getIdArea(),
+					linea.producto().getIdProducto());
+			if (ultima != null && ultima.isAfter(ahora.minusHours(24))) {
+				throw new ReglaNegocioException("Ya se entregó " + linea.producto().getNombre() + " a "
+						+ linea.area().getNombre() + " hace menos de 24 horas. Confirmá la entrega igual.",
+						HttpStatus.CONFLICT);
+			}
+		}
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public LocalDateTime ultimaEntrega(Integer idArea, Integer idProducto) {
+		if (idArea == null || idProducto == null) {
+			return null;
+		}
+		return movimientoRepository.ultimaEntregaEn(idArea, idProducto);
+	}
+
 	/** Valida y resuelve todas las líneas antes de escribir nada. */
-	private List<LineaResuelta> resolverLineas(List<LineaEntregaDTO> pedidas, LocalDate hoy, TipoEntrega tipo) {
-		List<LineaResuelta> resueltas = new ArrayList<>();
+	private List<LineaResuelta> resolverLineas(List<LineaEntregaDTO> pedidas, LocalDate hoy, TipoEntrega tipo) {		List<LineaResuelta> resueltas = new ArrayList<>();
 		Map<Integer, BigDecimal> pedidoPorLote = new HashMap<>();
 		Set<String> destinos = new HashSet<>();
 		for (LineaEntregaDTO pedida : pedidas) {

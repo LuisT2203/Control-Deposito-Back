@@ -1,6 +1,7 @@
 package com.inventario.demo.interfacesService;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import com.inventario.demo.Dto.EntregaDTO;
@@ -23,4 +24,7 @@ public interface IEntregaService {
 
 	/** Una entrega con sus líneas. */
 	EntregaDTO detalle(Integer id);
+
+	/** Cuándo se entregó por última vez ese producto a esa área, si alguna vez. */
+	LocalDateTime ultimaEntrega(Integer idArea, Integer idProducto);
 }
