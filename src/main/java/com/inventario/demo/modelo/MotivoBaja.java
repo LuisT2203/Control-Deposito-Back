@@ -7,6 +7,10 @@ public enum MotivoBaja {
 
 	VENCIMIENTO,
 	DANO,
-	COSTAL_TERMINADO,
+	/**
+	 * Se terminó el envase del producto y se descuenta de a una unidad (RN18).
+	 * Antes se llamaba COSTAL_TERMINADO y estaba atado al detergente.
+	 */
+	PRODUCTO_TERMINADO,
 	OTRO
 }

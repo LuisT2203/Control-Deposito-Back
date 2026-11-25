@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Locale;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -64,9 +63,8 @@ public class BajaService implements IBajaService {
 		Producto producto = productoValido(dto.getIdProducto());
 		BigDecimal cantidad = mayorQueCero(dto.getCantidad(), "La cantidad");
 		String observacion = textoOpcional(dto.getObservacion());
-		if (dto.getMotivo() == MotivoBaja.COSTAL_TERMINADO && !esDetergente(producto)) {
-			throw new ReglaNegocioException("El costal terminado se registra sobre el detergente",
-					HttpStatus.BAD_REQUEST);
+		if (dto.getMotivo() == MotivoBaja.PRODUCTO_TERMINADO) {
+			validarProductoTerminado(producto, cantidad);
 		}
 
 		LoteConSaldo lote = loteConSaldo(producto, dto.getIdLote(), cantidad);
@@ -86,12 +84,19 @@ public class BajaService implements IBajaService {
 	}
 
 	/**
-	 * El costal es del detergente (RN18). Como el producto se identifica solo por
-	 * su nombre (D34), la comprobación es por nombre: no hay categoría que mirar.
+	 * El producto terminado descuenta el envase que se acaba de terminar (RN18). Solo
+	 * aplica a los productos marcados en su ficha y descuenta una sola unidad.
 	 */
-	private boolean esDetergente(Producto producto) {
-		return producto.getNombre() != null
-				&& producto.getNombre().toLowerCase(Locale.ROOT).contains("detergente");
+	private void validarProductoTerminado(Producto producto, BigDecimal cantidad) {
+		if (!producto.isDescuentaAlTerminar()) {
+			throw new ReglaNegocioException(
+					producto.getNombre() + " no se descuenta al terminar el envase",
+					HttpStatus.BAD_REQUEST);
+		}
+		if (cantidad.compareTo(BigDecimal.ONE) != 0) {
+			throw new ReglaNegocioException("El producto terminado descuenta una unidad",
+					HttpStatus.BAD_REQUEST);
+		}
 	}
 
 	private LoteConSaldo loteConSaldo(Producto producto, Integer idLote, BigDecimal cantidad) {

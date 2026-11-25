@@ -50,6 +50,13 @@ public class Producto {
 	@Column(name = "una_por_area", nullable = false)
 	private boolean unaPorArea;
 
+	/**
+	 * Al terminar el envase se descuenta una unidad con el motivo producto
+	 * terminado (RN18). Sirve para cualquier producto que se consuma por envase.
+	 */
+	@Column(name = "descuenta_al_terminar", nullable = false)
+	private boolean descuentaAlTerminar;
+
 	@Column(nullable = false)
 	private boolean activo = true;
 

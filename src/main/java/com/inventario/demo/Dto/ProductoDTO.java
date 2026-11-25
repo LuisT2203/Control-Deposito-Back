@@ -34,6 +34,9 @@ public class ProductoDTO {
 	/** A un área se entrega una unidad por vez de este producto (RN10). */
 	private boolean unaPorArea;
 
+	/** Al terminar el envase se descuenta una unidad (RN18). */
+	private boolean descuentaAlTerminar;
+
 	private boolean activo = true;
 
 	/** Saldo calculado, de solo lectura: nunca se guarda (RN01). */

@@ -70,8 +70,9 @@ class BajaServiceTest {
 	}
 
 	@Test
-	void costalTerminadoDescuentaUnCostal_rn18() {
+	void productoTerminadoDescuentaUnaUnidad_rn18() {
 		Producto detergente = producto(4, "Detergente en polvo", true);
+		detergente.setDescuentaAlTerminar(true);
 		when(productoRepository.findById(4)).thenReturn(Optional.of(detergente));
 		Lote lote = lote(12, detergente, "25.00");
 		when(loteService.disponibles(detergente)).thenReturn(List.of(disponible(lote, "3")));
@@ -82,26 +83,41 @@ class BajaServiceTest {
 		});
 
 		BajaDTO dto = dto(4, BigDecimal.ONE);
-		dto.setMotivo(MotivoBaja.COSTAL_TERMINADO);
+		dto.setMotivo(MotivoBaja.PRODUCTO_TERMINADO);
 		BajaResultadoDTO resultado = service.registrar(dto);
 
 		ArgumentCaptor<Movimiento> captor = ArgumentCaptor.forClass(Movimiento.class);
 		verify(movimientoRepository).save(captor.capture());
 		Movimiento guardado = captor.getValue();
 		assertEquals(TipoMovimiento.BAJA, guardado.getTipo());
-		assertEquals(MotivoBaja.COSTAL_TERMINADO, guardado.getMotivo());
+		assertEquals(MotivoBaja.PRODUCTO_TERMINADO, guardado.getMotivo());
 		assertEquals(new BigDecimal("1"), guardado.getCantidad());
 		assertEquals(4, guardado.getProducto().getIdProducto());
 		assertEquals("Detergente en polvo", resultado.getProducto());
 	}
 
 	@Test
-	void costalTerminadoSoloAplicaAlDetergente_rn18() {
+	void productoTerminadoSoloAplicaAProductosMarcados_rn18() {
 		Producto ambientador = producto(5, "Ambientador en aerosol", true);
 		when(productoRepository.findById(5)).thenReturn(Optional.of(ambientador));
 
 		BajaDTO dto = dto(5, BigDecimal.ONE);
-		dto.setMotivo(MotivoBaja.COSTAL_TERMINADO);
+		dto.setMotivo(MotivoBaja.PRODUCTO_TERMINADO);
+
+		ReglaNegocioException error = assertThrows(ReglaNegocioException.class, () -> service.registrar(dto));
+
+		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+		verify(movimientoRepository, never()).save(any(Movimiento.class));
+	}
+
+	@Test
+	void productoTerminadoDescuentaSoloUnaUnidad_rn18() {
+		Producto ambientador = producto(5, "Ambientador en bidón", true);
+		ambientador.setDescuentaAlTerminar(true);
+		when(productoRepository.findById(5)).thenReturn(Optional.of(ambientador));
+
+		BajaDTO dto = dto(5, new BigDecimal("2"));
+		dto.setMotivo(MotivoBaja.PRODUCTO_TERMINADO);
 
 		ReglaNegocioException error = assertThrows(ReglaNegocioException.class, () -> service.registrar(dto));
 

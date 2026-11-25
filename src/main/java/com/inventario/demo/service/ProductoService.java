@@ -116,6 +116,7 @@ public class ProductoService implements IProductoService {
 		producto.setStockMinimo(dto.getStockMinimo() == null ? BigDecimal.ZERO : dto.getStockMinimo());
 		producto.setControlaVencimiento(dto.isControlaVencimiento());
 		producto.setUnaPorArea(dto.isUnaPorArea());
+		producto.setDescuentaAlTerminar(dto.isDescuentaAlTerminar());
 	}
 
 	private void marcarAuditoria(Producto producto) {
@@ -151,6 +152,7 @@ public class ProductoService implements IProductoService {
 		dto.setStockMinimo(producto.getStockMinimo());
 		dto.setControlaVencimiento(producto.isControlaVencimiento());
 		dto.setUnaPorArea(producto.isUnaPorArea());
+		dto.setDescuentaAlTerminar(producto.isDescuentaAlTerminar());
 		dto.setActivo(producto.isActivo());
 		dto.setStock(stock == null ? BigDecimal.ZERO : stock);
 		dto.setLotes(lotes);
