@@ -2,6 +2,7 @@ package com.inventario.demo.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -187,6 +188,15 @@ class ProductoImportacionServiceTest {
 			assertEquals("Cantidad", hoja.getRow(0).getCell(6).getStringCellValue());
 			assertEquals("Vencimiento", hoja.getRow(0).getCell(8).getStringCellValue());
 			assertEquals("Instrucciones", libro.getSheetName(1));
+			// La fila de encabezados tiene que verse: antes estaba con altura cero.
+			assertTrue(hoja.getRow(0).getHeight() > 0);
+			// Cada columna trae su ayuda y las listas evitan valores inválidos.
+			assertNotNull(hoja.getRow(0).getCell(1).getCellComment());
+			assertEquals(4, hoja.getDataValidations().size());
+			assertTrue(hoja.getDataValidations().get(0).getValidationConstraint().getFormula1()
+					.contains("COSTAL"));
+			assertEquals("Ejemplo 1",
+					libro.getSheet("Instrucciones").getRow(7).getCell(0).getStringCellValue());
 		}
 	}
 

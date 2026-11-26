@@ -15,7 +15,13 @@ import java.util.Locale;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.ClientAnchor;
+import org.apache.poi.ss.usermodel.Comment;
+import org.apache.poi.ss.usermodel.CreationHelper;
 import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.DataValidation;
+import org.apache.poi.ss.usermodel.DataValidationConstraint;
+import org.apache.poi.ss.usermodel.DataValidationHelper;
 import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.FillPatternType;
 import org.apache.poi.ss.usermodel.Font;
@@ -24,6 +30,7 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
+import org.apache.poi.ss.util.CellRangeAddressList;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -105,16 +112,28 @@ public class ProductoExcelService {
 
 			String[] titulos = { "Nombre", "Unidad", "Stock mínimo", "Controla vencimiento", "Una por área",
 					"Activo", "Cantidad", "Costo unitario", "Vencimiento" };
+			String[] ayudas = {
+					"Nombre completo: la marca y el tamaño van adentro. No puede existir ya en el catálogo.",
+					"Elegí de la lista: UND, KG, LT, GALON o COSTAL.",
+					"En 0 significa «sin control» y no genera alerta.",
+					"Sí o No. Si es Sí, el vencimiento es obligatorio.",
+					"Sí o No. Se entrega de a una unidad por área.",
+					"Sí o No. Vacío se toma como Sí.",
+					"Mayor que cero.",
+					"Puede ser 0. Con dos decimales.",
+					"Obligatorio si controla vencimiento. Formato AAAA-MM-DD." };
 			Row filaTitulos = hoja.createRow(0);
+			filaTitulos.setHeightInPoints(22);
 			for (int columna = 0; columna < titulos.length; columna++) {
 				texto(filaTitulos, columna, titulos[columna], cabecera);
+				comentar(libro, hoja, filaTitulos.getCell(columna), columna, ayudas[columna]);
 			}
 			hoja.createFreezePane(0, 1);
 			for (int columna = 0; columna < titulos.length; columna++) {
 				hoja.setColumnWidth(columna, 20 * 256);
 			}
 			hoja.setColumnWidth(0, 46 * 256);
-			hoja.getRow(0).setHeight((short) 0);
+
 			// Deja la columna de vencimiento lista para escribir una fecha.
 			for (int fila = 1; fila <= 50; fila++) {
 				Row row = hoja.createRow(fila);
@@ -124,29 +143,70 @@ public class ProductoExcelService {
 				row.getCell(8).setCellStyle(fechaEstilo);
 			}
 
-			Sheet instrucciones = libro.createSheet("Instrucciones");
-			String[] textos = {
-					"Cómo dar de alta productos desde Excel",
-					"1. Una fila por producto nuevo. El Nombre es el identificador: no puede repetirse con uno existente.",
-					"2. Unidad: UND, KG, LT, GALON o COSTAL.",
-					"3. Stock mínimo: en 0 significa «sin control» y no genera alerta.",
-					"4. Controla vencimiento y Una por área: Sí o No. Activo: Sí o No (vacío = Sí).",
-					"5. Cantidad: mayor que cero. Costo unitario: puede ser 0.",
-					"6. Vencimiento: obligatorio si el producto controla vencimiento. Formato AAAA-MM-DD.",
-					"7. Cada fila crea el producto, un ingreso con fecha de hoy y su lote inicial.",
-					"8. Ejemplo de fila:",
-					"   Jabón líquido de manos · botella x 4 L | LT | 2 | Sí | Sí | Sí | 5 | 10.00 | 2027-05-31" };
-			for (int indice = 0; indice < textos.length; indice++) {
-				Row row = instrucciones.createRow(indice);
-				texto(row, 0, textos[indice], indice == 0 ? cabecera : null);
+			// Listas para que no se pueda escribir un valor que el lector rechace.
+			lista(hoja, 1, new String[] { "UND", "KG", "LT", "GALON", "COSTAL" },
+					"Unidad inválida", "Elegí una de la lista: UND, KG, LT, GALON o COSTAL.");
+			for (int columna : new int[] { 3, 4, 5 }) {
+				lista(hoja, columna, new String[] { "Sí", "No" }, "Valor inválido", "Elegí Sí o No.");
 			}
-			instrucciones.setColumnWidth(0, 120 * 256);
+
+			instrucciones(libro, cabecera);
 
 			libro.write(salida);
 			return salida.toByteArray();
 		} catch (IOException e) {
 			throw new IllegalStateException("No se pudo generar la plantilla de productos", e);
 		}
+	}
+
+	/** Comentario en el encabezado: la ayuda aparece al pasar el mouse. */
+	private void comentar(XSSFWorkbook libro, Sheet hoja, Cell celda, int columna, String texto) {
+		CreationHelper helper = libro.getCreationHelper();
+		ClientAnchor ancla = helper.createClientAnchor();
+		ancla.setCol1(columna);
+		ancla.setCol2(columna + 3);
+		ancla.setRow1(0);
+		ancla.setRow2(3);
+		Comment comentario = hoja.createDrawingPatriarch().createCellComment(ancla);
+		comentario.setString(helper.createRichTextString(texto));
+		celda.setCellComment(comentario);
+	}
+
+	/** Lista desplegable en una columna, de la fila 2 a la 51. */
+	private void lista(Sheet hoja, int columna, String[] valores, String titulo, String mensaje) {
+		DataValidationHelper helper = hoja.getDataValidationHelper();
+		DataValidationConstraint restriccion = helper.createExplicitListConstraint(valores);
+		CellRangeAddressList rango = new CellRangeAddressList(1, 50, columna, columna);
+		DataValidation validacion = helper.createValidation(restriccion, rango);
+		validacion.setShowErrorBox(true);
+		validacion.createErrorBox(titulo, mensaje);
+		hoja.addValidationData(validacion);
+	}
+
+	private void instrucciones(XSSFWorkbook libro, CellStyle cabecera) {
+		Sheet hoja = libro.createSheet("Instrucciones");
+		String[] textos = {
+				"Cómo dar de alta productos nuevos",
+				"1. Una fila por producto. El Nombre es el identificador y no puede existir ya en el catálogo.",
+				"2. Unidad y las columnas Sí/No se eligen de la lista desplegable.",
+				"3. Cantidad mayor que cero y costo unitario (puede ser 0) son obligatorios.",
+				"4. Si controla vencimiento, la fecha es obligatoria, con formato AAAA-MM-DD.",
+				"5. Cada fila crea la ficha, un ingreso con la fecha de hoy y su lote inicial.",
+				"",
+				"Ejemplo 1",
+				"Nombre: Jabón líquido para manos · botella x 4 L",
+				"Unidad: LT · Stock mínimo: 2 · Controla vencimiento: Sí · Una por área: Sí · Activo: Sí",
+				"Cantidad: 5 · Costo unitario: 10.00 · Vencimiento: 2027-05-31",
+				"",
+				"Ejemplo 2",
+				"Nombre: Bolsas 26 x 40 · paquete x 100 unidades",
+				"Unidad: UND · Stock mínimo: 10 · Controla vencimiento: No · Una por área: No · Activo: Sí",
+				"Cantidad: 20 · Costo unitario: 0.08 · Vencimiento: (vacío)" };
+		for (int indice = 0; indice < textos.length; indice++) {
+			Row row = hoja.createRow(indice);
+			texto(row, 0, textos[indice], indice == 0 ? cabecera : null);
+		}
+		hoja.setColumnWidth(0, 110 * 256);
 	}
 
 	private Columnas columnas(Sheet hoja, DataFormatter formato) {
