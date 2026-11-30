@@ -60,7 +60,7 @@ class UsuarioServiceTest {
 	@Test
 	void crearGuardaActivoYConClaveCifrada() {
 		when(usuarioRepository.findByUsuario("maria")).thenReturn(Optional.empty());
-		when(rolRepository.findByNombreRol("ADMIN")).thenReturn(Optional.of(rol()));
+		when(rolRepository.findByNombreRol("USER")).thenReturn(Optional.of(rol("USER")));
 		when(passwordEncoder.encode("clave-segura-1")).thenReturn("HASH");
 		when(usuarioRepository.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
 
@@ -71,11 +71,57 @@ class UsuarioServiceTest {
 
 		assertEquals("maria", creado.getUsuario());
 		assertTrue(creado.isEstado());
-		assertEquals("ADMIN", creado.getRol());
+		assertEquals("USER", creado.getRol());
 		ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
 		verify(usuarioRepository).save(captor.capture());
 		assertEquals("HASH", captor.getValue().getClave());
 		assertTrue(captor.getValue().isDebeCambiarClave());
+	}
+
+	@Test
+	void crearConRolAdminLoAsigna() {
+		when(usuarioRepository.findByUsuario("maria")).thenReturn(Optional.empty());
+		when(rolRepository.findByNombreRol("ADMIN")).thenReturn(Optional.of(rol("ADMIN")));
+		when(passwordEncoder.encode("clave-segura-1")).thenReturn("HASH");
+		when(usuarioRepository.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
+
+		CrearUsuarioDTO dto = new CrearUsuarioDTO();
+		dto.setUsuario("maria");
+		dto.setClave("clave-segura-1");
+		dto.setRol("admin");
+		UsuarioDTO creado = service.crear(dto);
+
+		assertEquals("ADMIN", creado.getRol());
+	}
+
+	@Test
+	void crearConRolInvalidoSeRechaza() {
+		when(usuarioRepository.findByUsuario("maria")).thenReturn(Optional.empty());
+
+		CrearUsuarioDTO dto = new CrearUsuarioDTO();
+		dto.setUsuario("maria");
+		dto.setClave("clave-segura-1");
+		dto.setRol("SUPER");
+
+		ReglaNegocioException error = assertThrows(ReglaNegocioException.class, () -> service.crear(dto));
+		assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+		assertEquals("El rol tiene que ser ADMIN o USER", error.getMessage());
+	}
+
+	@Test
+	void crearSinRolAsumeUser() {
+		when(usuarioRepository.findByUsuario("maria")).thenReturn(Optional.empty());
+		when(rolRepository.findByNombreRol("USER")).thenReturn(Optional.of(rol("USER")));
+		when(passwordEncoder.encode("clave-segura-1")).thenReturn("HASH");
+		when(usuarioRepository.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
+
+		CrearUsuarioDTO dto = new CrearUsuarioDTO();
+		dto.setUsuario("maria");
+		dto.setClave("clave-segura-1");
+		dto.setRol(null);
+		UsuarioDTO creado = service.crear(dto);
+
+		assertEquals("USER", creado.getRol());
 	}
 
 	@Test
@@ -93,7 +139,7 @@ class UsuarioServiceTest {
 	@Test
 	void crearClaveCortaSeRechaza() {
 		when(usuarioRepository.findByUsuario("maria")).thenReturn(Optional.empty());
-		when(rolRepository.findByNombreRol("ADMIN")).thenReturn(Optional.of(rol()));
+		when(rolRepository.findByNombreRol("USER")).thenReturn(Optional.of(rol("USER")));
 
 		CrearUsuarioDTO dto = new CrearUsuarioDTO();
 		dto.setUsuario("maria");
@@ -189,9 +235,9 @@ class UsuarioServiceTest {
 				List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
 	}
 
-	private Rol rol() {
+	private Rol rol(String nombre) {
 		Rol rol = new Rol();
-		rol.setNombreRol("ADMIN");
+		rol.setNombreRol(nombre);
 		return rol;
 	}
 
@@ -201,7 +247,7 @@ class UsuarioServiceTest {
 		usuario.setUsuario(nombre);
 		usuario.setClave("HASH");
 		usuario.setEstado(estado);
-		usuario.setRol(rol());
+		usuario.setRol(rol("ADMIN"));
 		return usuario;
 	}
 }

@@ -1,6 +1,7 @@
 package com.inventario.demo.service;
 
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -56,18 +57,25 @@ public class UsuarioService implements IUsuarioService {
 		if (usuarioRepository.findByUsuario(nombre).isPresent()) {
 			throw new ReglaNegocioException("Ese usuario ya existe", HttpStatus.CONFLICT);
 		}
-		Rol admin = rolRepository.findByNombreRol("ADMIN").orElseGet(() -> {
-			Rol rol = new Rol();
-			rol.setNombreRol("ADMIN");
-			return rolRepository.save(rol);
-		});
+		Rol rol = rolDe(dto.getRol());
 		Usuario usuario = new Usuario();
 		usuario.setUsuario(nombre);
 		usuario.setClave(passwordEncoder.encode(claveValida(dto.getClave())));
 		usuario.setEstado(true);
 		usuario.setDebeCambiarClave(true);
-		usuario.setRol(admin);
+		usuario.setRol(rol);
 		return aDto(usuarioRepository.save(usuario));
+	}
+
+	/** El rol pedido, USER si no viene. Solo existen ADMIN y USER. */
+	private Rol rolDe(String nombre) {
+		String pedido = nombre == null || nombre.isBlank() ? "USER" : nombre.trim().toUpperCase(Locale.ROOT);
+		if (!pedido.equals("ADMIN") && !pedido.equals("USER")) {
+			throw new ReglaNegocioException("El rol tiene que ser ADMIN o USER", HttpStatus.BAD_REQUEST);
+		}
+		return rolRepository.findByNombreRol(pedido)
+				.orElseThrow(() -> new ReglaNegocioException("El rol " + pedido + " no existe",
+						HttpStatus.BAD_REQUEST));
 	}
 
 	@Override

@@ -13,4 +13,7 @@ public class CrearUsuarioDTO {
 
 	@NotBlank(message = "La clave es obligatoria")
 	private String clave;
+
+	/** ADMIN o USER. Si no viene, se toma USER. */
+	private String rol;
 }
