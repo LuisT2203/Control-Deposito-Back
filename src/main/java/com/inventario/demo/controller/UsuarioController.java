@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -28,6 +29,7 @@ import com.inventario.demo.Dto.CrearUsuarioDTO;
 import com.inventario.demo.Dto.LoginDTO;
 import com.inventario.demo.interfaces.UsuarioRepository;
 import com.inventario.demo.interfacesService.IUsuarioService;
+import com.inventario.demo.utils.ReglaNegocioException;
 import com.inventario.demo.modelo.Usuario; 
 import com.inventario.demo.service.JwtUtilService;
 import com.inventario.demo.service.LoginAttemptService;
@@ -47,6 +49,10 @@ public class UsuarioController {
 	private final JwtUtilService jwtUtilService;
 	private final LoginAttemptService loginAttemptService;
 	private final IUsuarioService usuarioService;
+
+	/** En la demo los usuarios son fijos: nadie cambia claves ni altas. */
+	@Value("${app.demo:false}")
+	private boolean demo;
 
 	public UsuarioController(AuthenticationManager authenticationManager, UserDetailsService userDetailsService,
 			UsuarioRepository usuarioRepository, JwtUtilService jwtUtilService,
@@ -123,23 +129,33 @@ public class UsuarioController {
 
 	@PostMapping("/crear")
 	public ResponseEntity<?> crear(@Valid @RequestBody CrearUsuarioDTO dto) {
+		exigirNoDemo();
 		return new ResponseEntity<>(usuarioService.crear(dto), HttpStatus.CREATED);
 	}
 
 	@PutMapping("/estado/{id}")
 	public ResponseEntity<?> estado(@PathVariable Integer id, @RequestBody CambiarEstadoDTO dto) {
+		exigirNoDemo();
 		return ResponseEntity.ok(usuarioService.cambiarEstado(id, dto != null && dto.isEstado()));
 	}
 
 	@PutMapping("/clave/{id}")
 	public ResponseEntity<?> clave(@PathVariable Integer id, @Valid @RequestBody CambiarClaveDTO dto) {
+		exigirNoDemo();
 		return ResponseEntity.ok(usuarioService.cambiarClave(id, dto));
 	}
 
 	/** El usuario logueado cambia su propia clave (RNF04). */
 	@PutMapping("/mi-clave")
 	public ResponseEntity<?> miClave(@Valid @RequestBody CambiarClavePropiaDTO dto) {
+		exigirNoDemo();
 		String nombre = SecurityContextHolder.getContext().getAuthentication().getName();
 		return ResponseEntity.ok(usuarioService.cambiarClavePropia(nombre, dto));
+	}
+
+	private void exigirNoDemo() {
+		if (demo) {
+			throw new ReglaNegocioException("En la demo los usuarios son fijos", HttpStatus.BAD_REQUEST);
+		}
 	}
 }
